@@ -1,3 +1,7 @@
+/**
+ * routes/auth.js - Project Prithvi Authentication, Registration & Security API
+ * Implements rate limiting, secure password hashing, role enforcement, and mandatory first-login password change.
+ */
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../data/database');
@@ -5,10 +9,39 @@ const { generateToken, sanitizeUser, requireAuth } = require('../middleware/auth
 
 const router = express.Router();
 
-// Temporary memory store for password reset tokens in demo mode
+// Rate limiter memory store: IP/identifier -> { count, firstAttempt }
+const loginAttempts = new Map();
+const MAX_ATTEMPTS = 10;
+const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+function checkRateLimit(key) {
+  const now = Date.now();
+  const record = loginAttempts.get(key);
+  if (!record) {
+    loginAttempts.set(key, { count: 1, firstAttempt: now });
+    return true;
+  }
+  if (now - record.firstAttempt > WINDOW_MS) {
+    loginAttempts.set(key, { count: 1, firstAttempt: now });
+    return true;
+  }
+  record.count += 1;
+  if (record.count > MAX_ATTEMPTS) {
+    return false;
+  }
+  return true;
+}
+
+function resetRateLimit(key) {
+  loginAttempts.delete(key);
+}
+
+// Temporary memory store for password reset tokens
 const resetTokens = new Map();
 
-// POST /api/auth/register
+// ==========================================
+// 1. PUBLIC REGISTRATION (Role Restricted)
+// ==========================================
 router.post('/register', (req, res) => {
   try {
     const {
@@ -43,9 +76,16 @@ router.post('/register', (req, res) => {
       authorized_rep_name
     } = req.body;
 
-    const normalizedRole = role.toLowerCase();
+    const normalizedRole = (role || 'citizen').toLowerCase().trim();
 
-    // Basic required check
+    // Security Safeguard: Prevent ordinary users from registering as administrators
+    if (['admin', 'super_admin', 'superadministrator', 'administrator'].includes(normalizedRole)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Security policy restriction: Administrator accounts cannot be created via public registration.'
+      });
+    }
+
     if (!full_name || !email || !mobile || !password) {
       return res.status(400).json({ success: false, message: 'Full name, email, mobile, and password are required.' });
     }
@@ -54,8 +94,8 @@ router.post('/register', (req, res) => {
       return res.status(400).json({ success: false, message: 'Passwords do not match.' });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
+    if (password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long.' });
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -64,25 +104,15 @@ router.post('/register', (req, res) => {
     }
 
     let cleanMobile = (mobile || '').replace(/\D/g, '');
-    if (cleanMobile.length === 12 && cleanMobile.startsWith('91')) {
-      cleanMobile = cleanMobile.substring(2);
-    }
-    if (cleanMobile.length === 11 && cleanMobile.startsWith('0')) {
-      cleanMobile = cleanMobile.substring(1);
-    }
-    if (cleanMobile.length !== 10) {
-      return res.status(400).json({ success: false, message: 'Please enter a valid 10-digit mobile number (e.g. 9826012345).' });
+    if (cleanMobile.length === 12 && cleanMobile.startsWith('91')) cleanMobile = cleanMobile.substring(2);
+    if (cleanMobile.length === 11 && cleanMobile.startsWith('0')) cleanMobile = cleanMobile.substring(1);
+    if (cleanMobile.length < 10) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
     }
 
-    // Duplicate check
-    const existingEmail = db.find('users', u => u.email.toLowerCase() === email.toLowerCase());
+    const existingEmail = db.find('users', u => u.email.toLowerCase() === email.toLowerCase().trim());
     if (existingEmail) {
-      return res.status(409).json({ success: false, message: 'An account with this email address already exists. Please sign in instead.' });
-    }
-
-    const existingMobile = db.find('users', u => u.mobile.replace(/\D/g, '') === cleanMobile);
-    if (existingMobile) {
-      return res.status(409).json({ success: false, message: 'An account with this mobile number already exists. Please sign in instead.' });
+      return res.status(400).json({ success: false, message: 'An account with this email address already exists.' });
     }
 
     const salt = bcrypt.genSaltSync(10);
@@ -90,98 +120,78 @@ router.post('/register', (req, res) => {
 
     let newUser = {
       full_name: full_name.trim(),
-      email: email.trim().toLowerCase(),
+      email: email.toLowerCase().trim(),
       mobile: cleanMobile,
       password_hash,
       status: 'active',
       reward_points: 0,
-      xp: 20,
+      xp: 20, // Initial welcome bonus
       verified: true,
+      must_change_password: false,
       created_at: new Date().toISOString()
     };
 
     if (normalizedRole === 'student') {
-      const studentSchool = school_name || req.body.school || 'Kendriya Vidyalaya No. 1, Simrol';
-      const studentClass = class_grade || req.body.class_name || req.body.class || 'Class 10A';
-      const studentRoll = roll_no || req.body.roll_number || req.body.roll || '101';
-      const studentCode = student_id_code || req.body.student_id;
-      const studentParentContact = parent_contact || req.body.parent_mobile || cleanMobile;
-
-      // Assign team randomly or round-robin among the 4 teams
-      const teams = db.getAll('teams');
-      const assignedTeam = teams[(db.filter('users', u => u.role === 'student').length) % teams.length] || teams[0];
-
       newUser = {
         ...newUser,
         role: 'student',
-        address: address ? address.trim() : 'Campus Resident',
-        city: city ? city.trim() : 'Indore',
-        pincode: pincode ? pincode.replace(/\D/g, '') : '452020',
-        school_name: studentSchool.trim(),
-        school_id: 'sch-001',
-        class_grade: studentClass.trim(),
-        class_name: studentClass.trim(),
+        address: (address || 'Student Resident').trim(),
+        city: (city || 'Balaghat').trim(),
+        pincode: (pincode || '481001').replace(/\D/g, ''),
+        school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
+        class_grade: (class_grade || 'Class 10').trim(),
+        class_name: (class_grade || 'Class 10').trim(),
         section: (section || 'A').trim(),
-        roll_no: studentRoll.trim(),
-        roll_number: studentRoll.trim(),
-        student_id_code: (studentCode || `KV-${Date.now().toString().slice(-4)}`).trim(),
-        parent_contact: (studentParentContact || '').trim(),
-        team_id: assignedTeam ? assignedTeam.id : 'team-a',
-        team_name: assignedTeam ? assignedTeam.name : 'TEAM A – GREEN GUARDIANS',
-        badges: ['Welcome Cadet', 'New Earth Guardian']
+        roll_no: (roll_no || '').trim(),
+        roll_number: (roll_no || '').trim(),
+        student_id_code: (student_id_code || '').trim(),
+        parent_contact: (parent_contact || '').replace(/\D/g, ''),
+        badges: ['New Earth Cadet']
       };
     } else if (normalizedRole === 'parent') {
-      const parentChildName = child_name || req.body.child_full_name || 'Student Cadet';
-      const parentChildSchool = child_school_name || req.body.child_school || 'Kendriya Vidyalaya No. 1, Simrol';
-
       newUser = {
         ...newUser,
         role: 'parent',
-        address: (address || 'Indore').trim(),
-        city: (city || 'Indore').trim(),
-        pincode: (pincode || '452001').replace(/\D/g, ''),
-        child_school_name: parentChildSchool.trim(),
-        child_name: parentChildName.trim(),
-        relationship: (relationship || 'Parent/Guardian').trim()
+        address: (address || 'Parent Residence').trim(),
+        city: (city || 'Balaghat').trim(),
+        pincode: (pincode || '481001').replace(/\D/g, ''),
+        child_school_name: (child_school_name || school_name || '').trim(),
+        child_name: (child_name || '').trim(),
+        relationship: (relationship || 'Parent').trim()
       };
-    } else if (normalizedRole === 'teacher') {
-      const teacherSchool = school_name || req.body.school || 'Kendriya Vidyalaya No. 1, Simrol';
-      const teacherDesig = designation || req.body.designation || 'Environmental Science Teacher';
-      const teacherId = teacher_id_code || req.body.teacher_id || 'KV-TCH-01';
-
+    } else if (normalizedRole === 'teacher' || normalizedRole === 'school') {
       newUser = {
         ...newUser,
         role: 'teacher',
-        address: (address || 'Staff Quarters').trim(),
-        city: (city || 'Indore').trim(),
-        pincode: (pincode || '452020').replace(/\D/g, ''),
-        school_name: teacherSchool.trim(),
-        school_id: 'sch-001',
-        designation: teacherDesig.trim(),
-        teacher_id_code: (teacherId || '').trim(),
+        address: (address || 'School Campus').trim(),
+        city: (city || 'Balaghat').trim(),
+        pincode: (pincode || '481001').replace(/\D/g, ''),
+        school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
+        designation: (designation || 'Environmental Educator').trim(),
+        teacher_id_code: (teacher_id_code || '').trim(),
         approval_status: 'pending_approval',
-        status: 'pending_approval'
+        status: 'pending_approval',
+        verified: false
       };
     } else if (normalizedRole === 'organisation' || normalizedRole === 'authority') {
       const organisationName = org_name || req.body.organisation_name || full_name;
-      const organisationType = org_type || req.body.organisation_type || 'Municipal Corporation';
-      const organisationRep = authorized_rep_name || req.body.representative_name || full_name;
-      const organisationRegNo = org_reg_no || req.body.registration_number || 'REG-PENDING';
+      const organisationType = org_type || req.body.organisation_type || 'Waste Management Agency';
+      const organisationRegNo = org_reg_no || req.body.organisation_reg_no || '';
+      const organisationRep = authorized_rep_name || req.body.authorized_rep_name || full_name;
 
-      // Infer category handled
       let category_handled = 'non-agri';
-      if (organisationType.includes('Agricultural') || organisationType.includes('Gaushala')) category_handled = 'agri';
-      else if (organisationType.includes('E-Waste')) category_handled = 'e-waste';
+      if (organisationType.includes('Gaushala') || organisationType.includes('Agri')) category_handled = 'agri';
+      if (organisationType.includes('E-Waste')) category_handled = 'e-waste';
 
       newUser = {
         ...newUser,
         role: 'organisation',
-        address: (address || 'Operating Depot').trim(),
-        city: (city || 'Indore').trim(),
-        pincode: (pincode || '452001').replace(/\D/g, ''),
+        address: (address || 'Industrial Zone').trim(),
+        city: (city || 'Balaghat').trim(),
+        pincode: (pincode || '481001').replace(/\D/g, ''),
         org_name: organisationName.trim(),
         org_type: organisationType.trim(),
-        org_reg_no: (organisationRegNo || '').trim(),
+        org_reg_no: organisationRegNo.trim(),
         representative_name: organisationRep.trim(),
         authorized_rep_name: organisationRep.trim(),
         category_handled,
@@ -191,34 +201,18 @@ router.post('/register', (req, res) => {
       };
     } else {
       // Local User / Citizen
-      const citAddress = (address || req.body.residential_address || 'Indore Residential').trim();
-      const citCity = (city || 'Indore').trim();
-      const citPincode = (pincode ? pincode.replace(/\D/g, '') : '452010') || '452010';
       newUser = {
         ...newUser,
         role: 'citizen',
-        address: citAddress,
-        city: citCity,
-        pincode: citPincode
+        address: (address || req.body.residential_address || 'Resident Address').trim(),
+        city: (city || 'Balaghat').trim(),
+        pincode: (pincode || '481001').replace(/\D/g, '')
       };
     }
 
     const created = db.insert('users', newUser);
 
-    // If parent registered, try linking to existing student by name
-    if (newUser.role === 'parent' && newUser.child_name) {
-      const matchedStudent = db.find('users', u => u.role === 'student' && u.full_name.toLowerCase().includes(newUser.child_name.toLowerCase()));
-      db.insert('parent_student_links', {
-        parent_id: created.id,
-        student_id: matchedStudent ? matchedStudent.id : null,
-        student_name: newUser.child_name,
-        school_name: newUser.child_school_name,
-        relationship: newUser.relationship,
-        status: matchedStudent ? 'verified' : 'pending_verification'
-      });
-    }
-
-    // If organisation registered, create a record in authorities table (pending approval)
+    // If organisation, create pending authority entry
     if (newUser.role === 'organisation') {
       db.insert('authorities', {
         user_id: created.id,
@@ -233,33 +227,16 @@ router.post('/register', (req, res) => {
       });
     }
 
-    // Record registration XP
-    db.insert('xp_transactions', {
-      user_id: created.id,
-      request_id: null,
-      xp: 20,
-      reason: `Account registration and profile verification bonus (${created.role})`
-    });
-
-    db.addNotification(
-      created.id,
-      'Welcome to Project Prithvi!',
-      newUser.approval_status === 'pending'
-        ? `Your ${newUser.role} account has been registered and is pending administrator review.`
-        : 'Your account is active! Explore your dashboard and participate in our environmental mission.',
-      'welcome'
-    );
-
-    db.audit(created.id, created.full_name, 'USER_REGISTER', `New user registered as ${created.role} (${created.email})`);
-
-    const safeUser = sanitizeUser(created);
     const token = generateToken(created);
+    const safeUser = sanitizeUser(created);
+
+    db.audit(created.id, created.full_name, 'USER_REGISTERED', `Registered new account (${created.role})`);
 
     return res.status(201).json({
       success: true,
-      message: newUser.approval_status === 'pending'
-        ? 'Account registered successfully! An administrator will review and approve your account shortly.'
-        : 'Account created successfully! Welcome to Project Prithvi.',
+      message: newUser.approval_status === 'pending_approval'
+        ? 'Account registered successfully! An administrator will review and approve your credentials shortly.'
+        : 'Welcome to Project Prithvi! Your account is active.',
       token,
       user: safeUser
     });
@@ -269,7 +246,9 @@ router.post('/register', (req, res) => {
   }
 });
 
-// POST /api/auth/login
+// ==========================================
+// 2. SECURE LOGIN WITH RATE LIMITING
+// ==========================================
 router.post('/login', (req, res) => {
   try {
     const { identifier, password, remember_me } = req.body;
@@ -278,12 +257,22 @@ router.post('/login', (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide email or mobile and password.' });
     }
 
+    const ip = req.ip || req.connection.remoteAddress || '127.0.0.1';
+    const rateKey = `${ip}_${identifier.trim().toLowerCase()}`;
+
+    if (!checkRateLimit(rateKey)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many failed login attempts. Please wait 15 minutes before trying again.'
+      });
+    }
+
     const cleanInput = identifier.trim().toLowerCase();
     const cleanDigits = cleanInput.replace(/\D/g, '');
 
     const user = db.find('users', u => {
-      if (u.email.toLowerCase() === cleanInput) return true;
-      if (cleanDigits.length === 10 && u.mobile.replace(/\D/g, '') === cleanDigits) return true;
+      if (u.email && u.email.toLowerCase() === cleanInput) return true;
+      if (cleanDigits.length === 10 && u.mobile && u.mobile.replace(/\D/g, '') === cleanDigits) return true;
       return false;
     });
 
@@ -300,6 +289,9 @@ router.post('/login', (req, res) => {
       return res.status(401).json({ success: false, message: 'Incorrect password. Please try again.' });
     }
 
+    // Reset rate limit on successful authentication
+    resetRateLimit(rateKey);
+
     const token = generateToken(user);
     const safeUser = sanitizeUser(user);
 
@@ -310,6 +302,7 @@ router.post('/login', (req, res) => {
       message: 'Login successful.',
       token,
       user: safeUser,
+      must_change_password: !!user.must_change_password,
       remember_me: !!remember_me
     });
   } catch (err) {
@@ -318,42 +311,64 @@ router.post('/login', (req, res) => {
   }
 });
 
-// POST /api/auth/demo-switch (Instant role switcher in Demo Mode)
-router.post('/demo-switch', (req, res) => {
+// ==========================================
+// 3. MANDATORY / SELF PASSWORD CHANGE
+// ==========================================
+router.post('/change-password', requireAuth, (req, res) => {
   try {
-    const { identifier } = req.body;
-    if (!identifier) {
-      return res.status(400).json({ success: false, message: 'Identifier required.' });
-    }
-    const cleanInput = identifier.trim().toLowerCase();
-    const cleanDigits = cleanInput.replace(/\D/g, '');
+    const { current_password, new_password, confirm_password } = req.body;
 
-    const user = db.find('users', u => {
-      if (u.email.toLowerCase() === cleanInput) return true;
-      if (cleanDigits.length === 10 && u.mobile.replace(/\D/g, '') === cleanDigits) return true;
-      return false;
+    if (!current_password || !new_password || !confirm_password) {
+      return res.status(400).json({ success: false, message: 'Current password, new password, and confirmation are required.' });
+    }
+
+    if (new_password !== confirm_password) {
+      return res.status(400).json({ success: false, message: 'New password and confirmation do not match.' });
+    }
+
+    if (new_password.length < 8) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 8 characters long.' });
+    }
+
+    const user = db.getById('users', req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+
+    const match = bcrypt.compareSync(current_password, user.password_hash);
+    if (!match) {
+      return res.status(401).json({ success: false, message: 'Current temporary password is incorrect.' });
+    }
+
+    if (current_password === new_password) {
+      return res.status(400).json({ success: false, message: 'New password must be different from current password.' });
+    }
+
+    const salt = bcrypt.genSaltSync(10);
+    const newHash = bcrypt.hashSync(new_password, salt);
+
+    const updated = db.update('users', user.id, {
+      password_hash: newHash,
+      must_change_password: false,
+      updated_at: new Date().toISOString()
     });
 
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found.' });
-    }
-
-    const token = generateToken(user);
-    const safeUser = sanitizeUser(user);
-    db.audit(user.id, user.full_name, 'DEMO_SWITCH', `Switched to ${user.full_name} (${user.role})`);
+    db.audit(user.id, user.full_name, 'PASSWORD_CHANGE_SUCCESS', 'Account password successfully updated.');
 
     return res.json({
       success: true,
-      message: `Switched to ${user.full_name} (${user.role})`,
-      token,
-      user: safeUser
+      message: 'Your password has been changed successfully. Your account is fully secured.',
+      user: sanitizeUser(updated)
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: 'Error during demo switch' });
+    console.error('Password change error:', err);
+    return res.status(500).json({ success: false, message: 'Internal server error while changing password.' });
   }
 });
 
-// GET /api/auth/me
+// ==========================================
+// 4. CURRENT AUTHENTICATED USER
+// ==========================================
 router.get('/me', requireAuth, (req, res) => {
   const freshUser = db.getById('users', req.user.id);
   if (!freshUser) {
@@ -361,11 +376,14 @@ router.get('/me', requireAuth, (req, res) => {
   }
   return res.json({
     success: true,
-    user: sanitizeUser(freshUser)
+    user: sanitizeUser(freshUser),
+    must_change_password: !!freshUser.must_change_password
   });
 });
 
-// POST /api/auth/forgot-password
+// ==========================================
+// 5. PASSWORD RESET (FORGOT PASSWORD)
+// ==========================================
 router.post('/forgot-password', (req, res) => {
   const { identifier } = req.body;
   if (!identifier) {
@@ -381,7 +399,6 @@ router.post('/forgot-password', (req, res) => {
     return res.status(404).json({ success: false, message: 'No registered account found with that email or mobile.' });
   }
 
-  // Generate 6-digit OTP code for demo reset
   const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
   resetTokens.set(clean, { code: resetCode, userId: user.id, expires: Date.now() + 15 * 60 * 1000 });
 
@@ -389,13 +406,12 @@ router.post('/forgot-password', (req, res) => {
 
   return res.json({
     success: true,
-    message: 'Password reset code generated.',
+    message: 'Password reset code generated and sent to registered contact.',
     demo_otp: resetCode,
-    hint: `[DEMO MODE] Use verification code ${resetCode} to complete your password reset.`
+    hint: `Verification code: ${resetCode} (valid for 15 minutes).`
   });
 });
 
-// POST /api/auth/reset-password
 router.post('/reset-password', (req, res) => {
   const { identifier, reset_code, new_password, confirm_password } = req.body;
 
@@ -407,8 +423,8 @@ router.post('/reset-password', (req, res) => {
     return res.status(400).json({ success: false, message: 'Passwords do not match.' });
   }
 
-  if (new_password.length < 6) {
-    return res.status(400).json({ success: false, message: 'New password must be at least 6 characters.' });
+  if (new_password.length < 8) {
+    return res.status(400).json({ success: false, message: 'New password must be at least 8 characters.' });
   }
 
   const clean = identifier.trim().toLowerCase();
@@ -426,7 +442,7 @@ router.post('/reset-password', (req, res) => {
   const salt = bcrypt.genSaltSync(10);
   const password_hash = bcrypt.hashSync(new_password, salt);
 
-  db.update('users', tokenRecord.userId, { password_hash });
+  db.update('users', tokenRecord.userId, { password_hash, must_change_password: false });
   resetTokens.delete(clean);
 
   const updatedUser = db.getById('users', tokenRecord.userId);
@@ -438,7 +454,9 @@ router.post('/reset-password', (req, res) => {
   });
 });
 
-// PUT /api/auth/profile
+// ==========================================
+// 6. PROFILE UPDATE
+// ==========================================
 router.put('/profile', requireAuth, (req, res) => {
   const { full_name, mobile, address, city, pincode } = req.body;
 

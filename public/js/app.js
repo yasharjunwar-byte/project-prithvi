@@ -83,6 +83,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       const homeTab = getRoleHomeTab(data.user.role);
       switchTab(homeTab);
       loadNotifications();
+      if (data.must_change_password) {
+        openForcePasswordChangeModal();
+      }
     } catch (e) {
       console.warn('Session expired, clearing token');
       localStorage.removeItem('prithvi_token');
@@ -121,14 +124,34 @@ function initDefaultDate() {
 }
 
 function showLandingPage() {
-  document.getElementById('view-landing').style.display = 'block';
-  document.getElementById('view-app').style.display = 'none';
+  const landing = document.getElementById('view-landing');
+  const app = document.getElementById('view-app');
+  const gallery = document.getElementById('view-gallery');
+  if (landing) landing.style.display = 'block';
+  if (app) app.style.display = 'none';
+  if (gallery) gallery.style.display = 'none';
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  loadPublicContent();
+}
+
+function showGalleryView() {
+  const landing = document.getElementById('view-landing');
+  const app = document.getElementById('view-app');
+  const gallery = document.getElementById('view-gallery');
+  if (landing) landing.style.display = 'none';
+  if (app) app.style.display = 'none';
+  if (gallery) gallery.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  loadFullGallery('all');
 }
 
 function showAppShell() {
-  document.getElementById('view-landing').style.display = 'none';
-  document.getElementById('view-app').style.display = 'flex';
+  const landing = document.getElementById('view-landing');
+  const app = document.getElementById('view-app');
+  const gallery = document.getElementById('view-gallery');
+  if (landing) landing.style.display = 'none';
+  if (gallery) gallery.style.display = 'none';
+  if (app) app.style.display = 'flex';
 }
 
 function updateUserUI() {
@@ -591,6 +614,14 @@ async function handleLoginSubmit(e) {
     localStorage.setItem('prithvi_token', res.token);
 
     closeAuthModal();
+
+    if (res.must_change_password) {
+      showAppShell();
+      updateUserUI();
+      openForcePasswordChangeModal();
+      return;
+    }
+
     showAppShell();
     updateUserUI();
     showToast(`Welcome back, ${res.user.full_name}!`, 'success');
@@ -1569,11 +1600,11 @@ function closeCertificateModal() {
 }
 
 // ============================================================================
-// ADMIN MASTER CONTROL PANEL
+// ADMIN MASTER CONTROL PANEL & COMPREHENSIVE CMS
 // ============================================================================
 
 function switchAdminSubtab(subtab) {
-  const tabs = ['approvals', 'users', 'links', 'authorities', 'settings', 'audit'];
+  const tabs = ['overview', 'users', 'records', 'approvals', 'activities', 'founders', 'gallery', 'milestones', 'achievements', 'cms', 'settings', 'audit'];
   tabs.forEach(k => {
     const tabEl = document.getElementById(`admin-subtab-${k}`);
     const btnEl = document.getElementById(`btn-admin-tab-${k}`);
@@ -1584,18 +1615,344 @@ function switchAdminSubtab(subtab) {
     }
   });
 
-  if (subtab === 'approvals') loadAdminApprovals();
+  if (subtab === 'overview') loadAdminOverview();
   else if (subtab === 'users') loadAdminUsers();
-  else if (subtab === 'links') loadAdminLinks();
-  else if (subtab === 'authorities') loadAdminAuthorities();
+  else if (subtab === 'records') loadAdminRecords();
+  else if (subtab === 'approvals') loadAdminApprovals();
+  else if (subtab === 'activities') loadAdminActivities();
+  else if (subtab === 'founders') loadAdminFounders();
+  else if (subtab === 'gallery') loadAdminGallery();
+  else if (subtab === 'milestones') loadAdminMilestones();
+  else if (subtab === 'achievements') loadAdminAchievements();
+  else if (subtab === 'cms') loadAdminSiteContent();
   else if (subtab === 'settings') loadAdminSettings();
   else if (subtab === 'audit') loadAdminAudit();
 }
 
 async function loadAdminData() {
-  switchAdminSubtab('approvals');
+  switchAdminSubtab('overview');
 }
 
+// 1. Admin Overview
+async function loadAdminOverview() {
+  try {
+    const statsRes = await api('/api/admin/stats');
+    const s = statsRes.stats || {};
+
+    const elUsers = document.getElementById('admin-metric-users');
+    if (elUsers) elUsers.textContent = s.total_users || 0;
+
+    const elWaste = document.getElementById('admin-metric-waste');
+    if (elWaste) elWaste.textContent = `${(s.total_waste_kg || 0).toFixed(1)} kg`;
+
+    const elReqs = document.getElementById('admin-metric-requests');
+    if (elReqs) elReqs.textContent = s.total_waste_requests || 0;
+
+    const elPend = document.getElementById('admin-metric-pending');
+    if (elPend) elPend.textContent = s.pending_requests_count || 0;
+
+    const elAct = document.getElementById('admin-metric-activities');
+    if (elAct) elAct.textContent = s.total_student_activities || 0;
+
+    const elAuth = document.getElementById('admin-metric-authorities');
+    if (elAuth) elAuth.textContent = s.authorities_count || 0;
+
+    // Load recent audit logs
+    const auditRes = await api('/api/admin/audit-logs');
+    const logs = (auditRes.logs || []).slice(0, 8);
+    const tbody = document.getElementById('admin-overview-audit-tbody');
+    if (tbody) {
+      if (logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:16px;">No recent audit actions logged.</td></tr>`;
+      } else {
+        tbody.innerHTML = logs.map(l => `
+          <tr>
+            <td><small>${new Date(l.created_at || l.timestamp).toLocaleString()}</small></td>
+            <td><strong>${l.actor_name || 'Admin'}</strong></td>
+            <td><span class="status-pill scheduled">${l.action}</span></td>
+            <td><small>${l.details}</small></td>
+          </tr>
+        `).join('');
+      }
+    }
+  } catch (err) {
+    console.error('loadAdminOverview error:', err);
+  }
+}
+
+// 2. User Management (CRUD)
+async function loadAdminUsers() {
+  const roleFilter = document.getElementById('admin-filter-user-role')?.value || '';
+  const search = document.getElementById('admin-search-users')?.value || '';
+  try {
+    let url = '/api/admin/users?';
+    if (roleFilter) url += `role=${encodeURIComponent(roleFilter)}&`;
+    if (search) url += `q=${encodeURIComponent(search)}&`;
+
+    const res = await api(url);
+    const users = res.users || [];
+    const tbody = document.getElementById('admin-users-tbody');
+    if (!tbody) return;
+
+    if (users.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No user accounts match the selected criteria.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = users.map(u => `
+      <tr>
+        <td>
+          <strong>${u.full_name}</strong>
+          ${u.super_admin ? '<span class="status-pill accepted" style="margin-left:6px; font-size:0.7rem;">👑 Super Admin</span>' : ''}
+          <div style="font-size:0.75rem; color:var(--text-muted);">${u.city || ''} ${u.pincode ? `(${u.pincode})` : ''}</div>
+        </td>
+        <td><small>${u.email}</small></td>
+        <td><small>${u.mobile || '—'}</small></td>
+        <td><span class="status-pill scheduled">${(u.role || '').toUpperCase()}</span></td>
+        <td><span class="status-pill ${u.status === 'active' ? 'verified' : 'submitted'}">${u.status || 'active'}</span></td>
+        <td><small>${new Date(u.created_at).toLocaleDateString()}</small></td>
+        <td>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditUserModal('${u.id}')">✏️ Edit</button>
+            <button class="${u.status === 'suspended' ? 'btn-primary' : 'btn-secondary'}" style="padding:3px 8px; font-size:0.75rem;" onclick="adminToggleUserStatus('${u.id}', '${u.status === 'suspended' ? 'active' : 'suspended'}')">
+              ${u.status === 'suspended' ? 'Activate' : 'Suspend'}
+            </button>
+            ${!u.super_admin && u.id !== STATE.user?.id ? `<button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteUser('${u.id}', '${u.full_name}')">🗑️</button>` : ''}
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast('Failed to load users: ' + err.message, 'error');
+  }
+}
+
+function openAdminAddUserModal() {
+  document.getElementById('admin-user-modal-title').textContent = 'Add New Platform User';
+  document.getElementById('admin-user-id').value = '';
+  document.getElementById('admin-user-name').value = '';
+  document.getElementById('admin-user-email').value = '';
+  document.getElementById('admin-user-mobile').value = '';
+  document.getElementById('admin-user-role').value = 'citizen';
+  document.getElementById('admin-user-status').value = 'active';
+  document.getElementById('admin-user-password').value = '';
+  document.getElementById('admin-user-password').required = true;
+  document.getElementById('admin-user-address').value = '';
+  document.getElementById('modal-admin-user').classList.add('active');
+}
+
+async function openAdminEditUserModal(userId) {
+  try {
+    const res = await api('/api/admin/users');
+    const user = (res.users || []).find(u => u.id === userId);
+    if (!user) return showToast('User not found', 'error');
+
+    document.getElementById('admin-user-modal-title').textContent = `Edit User: ${user.full_name}`;
+    document.getElementById('admin-user-id').value = user.id;
+    document.getElementById('admin-user-name').value = user.full_name || '';
+    document.getElementById('admin-user-email').value = user.email || '';
+    document.getElementById('admin-user-mobile').value = user.mobile || '';
+    document.getElementById('admin-user-role').value = user.role || 'citizen';
+    document.getElementById('admin-user-status').value = user.status || 'active';
+    document.getElementById('admin-user-password').value = '';
+    document.getElementById('admin-user-password').required = false;
+    document.getElementById('admin-user-address').value = user.address || '';
+    document.getElementById('modal-admin-user').classList.add('active');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function closeAdminUserModal() {
+  document.getElementById('modal-admin-user').classList.remove('active');
+}
+
+async function handleAdminUserSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('admin-user-id').value;
+  const full_name = document.getElementById('admin-user-name').value.trim();
+  const email = document.getElementById('admin-user-email').value.trim();
+  const mobile = document.getElementById('admin-user-mobile').value.trim();
+  const role = document.getElementById('admin-user-role').value;
+  const status = document.getElementById('admin-user-status').value;
+  const password = document.getElementById('admin-user-password').value;
+  const address = document.getElementById('admin-user-address').value.trim();
+
+  try {
+    if (id) {
+      // Update
+      const body = { full_name, mobile, role, status, address };
+      if (password) body.reset_password = password;
+      const res = await api(`/api/admin/users/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+      showToast(res.message || 'User updated successfully', 'success');
+    } else {
+      // Create
+      const body = { full_name, email, mobile, role, status, password, address };
+      const res = await api('/api/admin/users', { method: 'POST', body: JSON.stringify(body) });
+      showToast(res.message || 'User created successfully', 'success');
+    }
+    closeAdminUserModal();
+    loadAdminUsers();
+    loadAdminOverview();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminToggleUserStatus(userId, newStatus) {
+  try {
+    const res = await api(`/api/admin/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: newStatus })
+    });
+    showToast(res.message || 'Status updated', 'success');
+    loadAdminUsers();
+    loadAdminOverview();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteUser(userId, name) {
+  if (!confirm(`Are you sure you want to permanently delete account for "${name}"? This action cannot be undone.`)) return;
+  try {
+    const res = await api(`/api/admin/users/${userId}`, { method: 'DELETE' });
+    showToast(res.message || 'User deleted', 'info');
+    loadAdminUsers();
+    loadAdminOverview();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 3. Waste Records Management (CRUD)
+async function loadAdminRecords() {
+  const category = document.getElementById('admin-filter-record-cat')?.value || '';
+  const status = document.getElementById('admin-filter-record-status')?.value || '';
+  const search = document.getElementById('admin-search-records')?.value || '';
+
+  try {
+    let url = '/api/admin/records?';
+    if (category) url += `category=${encodeURIComponent(category)}&`;
+    if (status) url += `status=${encodeURIComponent(status)}&`;
+    if (search) url += `q=${encodeURIComponent(search)}&`;
+
+    const res = await api(url);
+    const records = res.records || [];
+    const tbody = document.getElementById('admin-records-tbody');
+    if (!tbody) return;
+
+    if (records.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No waste collection records found. Use "Log Waste Record" to add submissions.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = records.map(r => `
+      <tr>
+        <td><strong>${r.id}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${new Date(r.created_at).toLocaleDateString()}</div></td>
+        <td><strong>${r.user_name || 'Citizen'}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${r.user_mobile || ''}</div></td>
+        <td><span class="status-pill accepted">${r.category_name || 'Waste'}</span><div style="font-size:0.8rem; margin-top:2px;">${r.waste_type}</div></td>
+        <td><strong>${r.estimated_qty} ${r.unit || 'kg'}</strong>${r.verified_qty ? `<div style="font-size:0.72rem; color:var(--primary-400);">Verified: ${r.verified_qty} ${r.unit}</div>` : ''}</td>
+        <td><small>${r.city || 'Balaghat'} (${r.pincode || '481001'})</small></td>
+        <td><span class="status-pill ${r.status === 'Verified' ? 'verified' : r.status === 'Scheduled' ? 'scheduled' : 'submitted'}">${r.status}</span></td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditRecordModal('${r.id}')">✏️ Edit</button>
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteRecord('${r.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast('Failed to load waste records: ' + err.message, 'error');
+  }
+}
+
+function openAdminAddRecordModal() {
+  document.getElementById('admin-record-modal-title').textContent = 'Log Waste Collection Record';
+  document.getElementById('admin-record-id').value = '';
+  document.getElementById('admin-record-user').value = '';
+  document.getElementById('admin-record-category').value = 'cat-non-agri';
+  document.getElementById('admin-record-waste-type').value = '';
+  document.getElementById('admin-record-qty').value = '';
+  document.getElementById('admin-record-unit').value = 'kg';
+  document.getElementById('admin-record-status').value = 'Verified';
+  document.getElementById('admin-record-address').value = 'Balaghat';
+  document.getElementById('modal-admin-record').classList.add('active');
+}
+
+async function openAdminEditRecordModal(recordId) {
+  try {
+    const res = await api('/api/admin/records');
+    const record = (res.records || []).find(r => r.id === recordId);
+    if (!record) return showToast('Record not found', 'error');
+
+    document.getElementById('admin-record-modal-title').textContent = `Edit Record: ${record.id}`;
+    document.getElementById('admin-record-id').value = record.id;
+    document.getElementById('admin-record-user').value = record.user_name || '';
+    document.getElementById('admin-record-category').value = record.category_id || 'cat-non-agri';
+    document.getElementById('admin-record-waste-type').value = record.waste_type || '';
+    document.getElementById('admin-record-qty').value = record.estimated_qty || '';
+    document.getElementById('admin-record-unit').value = record.unit || 'kg';
+    document.getElementById('admin-record-status').value = record.status || 'Verified';
+    document.getElementById('admin-record-address').value = record.address || '';
+    document.getElementById('modal-admin-record').classList.add('active');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function closeAdminRecordModal() {
+  document.getElementById('modal-admin-record').classList.remove('active');
+}
+
+async function handleAdminRecordSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('admin-record-id').value;
+  const user_name = document.getElementById('admin-record-user').value.trim();
+  const category_id = document.getElementById('admin-record-category').value;
+  const category_name = category_id === 'cat-agri' ? 'Agricultural Waste' : category_id === 'cat-ewaste' ? 'E-Waste' : 'Non-Agricultural Waste';
+  const waste_type = document.getElementById('admin-record-waste-type').value.trim();
+  const estimated_qty = parseFloat(document.getElementById('admin-record-qty').value);
+  const unit = document.getElementById('admin-record-unit').value;
+  const status = document.getElementById('admin-record-status').value;
+  const address = document.getElementById('admin-record-address').value.trim();
+
+  try {
+    if (id) {
+      await api(`/api/admin/records/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ user_name, category_id, category_name, waste_type, estimated_qty, unit, status, address })
+      });
+      showToast('Record updated successfully', 'success');
+    } else {
+      await api('/api/admin/records', {
+        method: 'POST',
+        body: JSON.stringify({ user_name, category_id, category_name, waste_type, estimated_qty, unit, status, address })
+      });
+      showToast('Record created successfully', 'success');
+    }
+    closeAdminRecordModal();
+    loadAdminRecords();
+    loadAdminOverview();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteRecord(recordId) {
+  if (!confirm(`Delete waste record ${recordId}?`)) return;
+  try {
+    await api(`/api/admin/records/${recordId}`, { method: 'DELETE' });
+    showToast('Record deleted', 'info');
+    loadAdminRecords();
+    loadAdminOverview();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 4. Pending Approvals
 async function loadAdminApprovals() {
   try {
     const res = await api('/api/admin/pending-approvals');
@@ -1614,17 +1971,13 @@ async function loadAdminApprovals() {
           <strong>${item.org_name || item.full_name}</strong>
           <div style="font-size:0.75rem; color:var(--text-muted);">Rep: ${item.representative_name || item.full_name}</div>
         </td>
-        <td>
-          <span class="status-pill scheduled">${(item.org_type || item.role).toUpperCase()}</span>
-        </td>
+        <td><span class="status-pill scheduled">${(item.org_type || item.role).toUpperCase()}</span></td>
         <td>
           <div>${item.email}</div>
           <div style="font-size:0.75rem; color:var(--text-muted);">${item.mobile}</div>
         </td>
-        <td>${item.city || 'Indore'} (${item.pincode || '452020'})</td>
-        <td>
-          <div style="font-family:monospace; font-size:0.8rem;">${item.org_reg_no || item.teacher_id || 'REG-PENDING'}</div>
-        </td>
+        <td>${item.city || 'Balaghat'} (${item.pincode || '481001'})</td>
+        <td><div style="font-family:monospace; font-size:0.8rem;">${item.org_reg_no || item.teacher_id || 'REG-PENDING'}</div></td>
         <td>
           <div style="display:flex; gap:6px;">
             <button class="btn-primary" style="padding:4px 10px; font-size:0.78rem;" onclick="adminApproveAccount('${item.id}')">✅ Approve</button>
@@ -1634,7 +1987,6 @@ async function loadAdminApprovals() {
       </tr>
     `).join('');
   } catch (err) {
-    console.error('loadAdminApprovals error:', err);
     showToast(err.message, 'error');
   }
 }
@@ -1644,7 +1996,6 @@ async function adminApproveAccount(userId) {
     const res = await api(`/api/admin/approve-account/${userId}`, { method: 'POST' });
     showToast(res.message || 'Account officially approved!', 'success');
     loadAdminApprovals();
-    loadAdminUsers();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -1654,138 +2005,424 @@ async function adminRejectAccount(userId) {
   const reason = prompt('Reason for rejecting account registration:', 'Invalid registration document or jurisdiction.');
   if (reason === null) return;
   try {
-    const res = await api(`/api/admin/reject-account/${userId}`, {
-      method: 'POST',
-      body: JSON.stringify({ reason })
-    });
+    const res = await api(`/api/admin/reject-account/${userId}`, { method: 'POST', body: JSON.stringify({ reason }) });
     showToast(res.message || 'Account rejected.', 'info');
     loadAdminApprovals();
-    loadAdminUsers();
   } catch (err) {
     showToast(err.message, 'error');
   }
 }
 
-async function loadAdminLinks() {
+// 5. Environmental Activities
+async function loadAdminActivities() {
   try {
-    const res = await api('/api/admin/parent-links');
-    const links = res.links || [];
-    const tbody = document.getElementById('admin-links-tbody');
+    const res = await api('/api/admin/activities');
+    const acts = res.activities || [];
+    const tbody = document.getElementById('admin-activities-tbody');
     if (!tbody) return;
 
-    if (links.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">No parent-student links configured yet.</td></tr>`;
+    if (acts.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No student environmental activities recorded yet.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = links.map(l => `
+    tbody.innerHTML = acts.map(a => `
       <tr>
-        <td><strong>${l.parent_name || 'Parent'}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${l.parent_email || ''}</div></td>
-        <td><strong>${l.student_name || 'Student'}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${l.student_email || ''}</div></td>
-        <td>${l.school_name || 'KV No. 1 Simrol'}</td>
-        <td><span class="status-pill accepted">${l.relationship || 'Guardian'}</span></td>
-        <td><span class="status-pill verified">✅ Linked &amp; Verified</span></td>
-      </tr>
-    `).join('');
-  } catch (err) {
-    console.error('loadAdminLinks error:', err);
-  }
-}
-
-async function loadAdminUsers() {
-  const roleFilter = document.getElementById('admin-filter-user-role')?.value || '';
-  try {
-    const url = roleFilter ? `/api/admin/users?role=${roleFilter}` : '/api/admin/users';
-    const res = await api(url);
-    const users = res.users || [];
-    const tbody = document.getElementById('admin-users-tbody');
-    if (!tbody) return;
-
-    if (users.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">No users found for selected role.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = users.map(u => `
-      <tr>
-        <td><strong>${u.full_name}</strong><br><small style="color:var(--text-muted);">${u.city || 'Indore'}</small></td>
-        <td><small>${u.email}</small></td>
-        <td><small>${u.mobile || '—'}</small></td>
-        <td><span class="status-pill scheduled">${(u.role || '').toUpperCase()}</span></td>
-        <td><span class="status-pill ${u.status === 'active' ? 'verified' : 'submitted'}">${u.status || 'active'}</span></td>
-        <td><small>⭐ ${u.xp || 0} XP &bull; 💰 ${u.reward_points || 0}</small></td>
+        <td><strong>${a.student_name}</strong></td>
+        <td><small>${a.school_name || 'PM SHRI KV Balaghat'}</small></td>
+        <td><span class="status-pill accepted">${a.task_category}</span></td>
+        <td><strong>${a.title}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${a.description || ''}</div></td>
+        <td><small>${a.completion_date || ''}</small></td>
+        <td><span class="status-pill verified">${a.status || 'verified'}</span></td>
         <td>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <select class="form-select" style="padding:3px 6px; font-size:0.72rem;" onchange="changeUserRole('${u.id}', this.value)">
-              <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
-              <option value="parent" ${u.role === 'parent' ? 'selected' : ''}>Parent</option>
-              <option value="teacher" ${u.role === 'teacher' || u.role === 'school' ? 'selected' : ''}>Teacher</option>
-              <option value="organisation" ${u.role === 'organisation' || u.role === 'authority' ? 'selected' : ''}>Organisation</option>
-              <option value="citizen" ${u.role === 'citizen' || u.role === 'local_user' ? 'selected' : ''}>Citizen</option>
-              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
-            </select>
-            <button class="${u.status === 'suspended' ? 'btn-primary' : 'btn-danger'}" 
-                    style="padding:3px 6px; font-size:0.72rem;" 
-                    onclick="toggleUserStatus('${u.id}', '${u.status === 'suspended' ? 'active' : 'suspended'}')">
-              ${u.status === 'suspended' ? 'Activate' : 'Suspend'}
-            </button>
-          </div>
+          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteActivity('${a.id}')">🗑️ Delete</button>
         </td>
       </tr>
     `).join('');
   } catch (err) {
-    showToast('Failed to load users: ' + err.message, 'error');
+    showToast(err.message, 'error');
   }
 }
 
-async function changeUserRole(userId, newRole) {
+function openAdminAddActivityModal() {
+  const title = prompt('Activity Title (e.g. Campus Sapling Care):');
+  if (!title) return;
+  const student = prompt('Student Name:', 'Student Innovator');
+  const cat = prompt('Task Category (Task 1: Plantation and Watering, Task 2: Dust Control, Task 3: Proper Garbage Disposal, Task 4: Smoke and Burning Prevention):', 'Task 1: Plantation and Watering');
+
+  api('/api/admin/activities', {
+    method: 'POST',
+    body: JSON.stringify({ title, student_name: student, task_category: cat, description: 'Verified activity completed under educator supervision.' })
+  }).then(res => {
+    showToast('Activity logged successfully', 'success');
+    loadAdminActivities();
+    loadAdminOverview();
+  }).catch(err => showToast(err.message, 'error'));
+}
+
+async function adminDeleteActivity(actId) {
+  if (!confirm(`Delete activity record ${actId}?`)) return;
   try {
-    const res = await api(`/api/admin/users/${userId}/role`, {
-      method: 'PUT',
-      body: JSON.stringify({ role: newRole })
-    });
-    showToast(res.message, 'success');
-    loadAdminUsers();
+    await api(`/api/admin/activities/${actId}`, { method: 'DELETE' });
+    showToast('Activity deleted', 'info');
+    loadAdminActivities();
   } catch (err) {
     showToast(err.message, 'error');
   }
 }
 
-async function toggleUserStatus(userId, newStatus) {
+// 6. Founder Profiles Management (Section 5 & 6)
+async function loadAdminFounders() {
   try {
-    const res = await api(`/api/admin/users/${userId}/status`, {
-      method: 'PUT',
-      body: JSON.stringify({ status: newStatus })
+    const res = await api('/api/admin/founders');
+    const founders = res.founders || [];
+    founders.forEach(f => {
+      if (f.id === 'founder-1' || f.name.includes('Kshitij')) {
+        document.getElementById('founder-1-name').value = f.name;
+        document.getElementById('founder-1-designation').value = f.designation || 'Founder';
+        document.getElementById('founder-1-role').value = f.role || 'Ideation & Research';
+        document.getElementById('founder-1-photo').value = f.photo_url || '/assets/kshitij-pawar.jpg';
+        document.getElementById('founder-1-bio').value = f.biography || '';
+        const prev = document.getElementById('preview-founder-1-img');
+        if (prev) prev.src = f.photo_url || '/assets/kshitij-pawar.jpg';
+      } else {
+        document.getElementById('founder-2-name').value = f.name;
+        document.getElementById('founder-2-designation').value = f.designation || 'Co-founder';
+        document.getElementById('founder-2-role').value = f.role || 'Development & Technology';
+        document.getElementById('founder-2-photo').value = f.photo_url || '/assets/yash-arjunwar.jpg';
+        document.getElementById('founder-2-bio').value = f.biography || '';
+        const prev = document.getElementById('preview-founder-2-img');
+        if (prev) prev.src = f.photo_url || '/assets/yash-arjunwar.jpg';
+      }
     });
-    showToast(res.message, 'success');
-    loadAdminUsers();
+  } catch (err) {
+    console.error('loadAdminFounders error:', err);
+  }
+}
+
+async function handleAdminFounderSave(e, founderId) {
+  e.preventDefault();
+  const prefix = founderId === 'founder-1' ? 'founder-1' : 'founder-2';
+  const name = document.getElementById(`${prefix}-name`).value.trim();
+  const designation = document.getElementById(`${prefix}-designation`).value.trim();
+  const role = document.getElementById(`${prefix}-role`).value.trim();
+  const photo_url = document.getElementById(`${prefix}-photo`).value.trim();
+  const biography = document.getElementById(`${prefix}-bio`).value.trim();
+
+  try {
+    const res = await api(`/api/admin/founders/${founderId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, designation, role, photo_url, biography })
+    });
+    showToast(res.message || 'Founder profile updated successfully', 'success');
+    loadAdminFounders();
   } catch (err) {
     showToast(err.message, 'error');
   }
 }
 
-async function loadAdminAuthorities() {
+// 7. Dedicated Gallery CMS (Section 4)
+async function loadAdminGallery() {
   try {
-    const res = await api('/api/admin/authorities');
-    const authorities = res.authorities || [];
-    const tbody = document.getElementById('admin-authorities-tbody');
+    const res = await api('/api/admin/gallery');
+    const items = res.gallery || [];
+    const tbody = document.getElementById('admin-gallery-tbody');
     if (!tbody) return;
 
-    tbody.innerHTML = authorities.map(a => `
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No photographs uploaded yet. Click "Upload / Add Photograph" to add.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items.map(g => `
       <tr>
-        <td><strong>${a.name}</strong></td>
-        <td><span class="status-pill verified">${a.category_handled}</span></td>
-        <td>${a.contact_person}</td>
-        <td><small>${a.phone}<br>${a.email}</small></td>
-        <td><small>${Array.isArray(a.service_areas) ? a.service_areas.join(', ') : a.service_areas}</small></td>
-        <td><span class="status-pill verified">${a.status}</span></td>
+        <td>
+          <img src="${g.image_url}" alt="${g.title}" style="width:60px; height:45px; object-fit:cover; border-radius:4px;" onclick="openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${g.category}', '${(g.description || '').replace(/'/g, "\\'")}')" />
+        </td>
+        <td><strong>${g.title}</strong></td>
+        <td><span class="status-pill accepted">${g.category || 'Initiatives'}</span></td>
+        <td><small style="color:var(--text-muted);">${g.description || '—'}</small></td>
+        <td>
+          <button class="${g.published !== false ? 'status-pill verified' : 'status-pill submitted'}" style="cursor:pointer;" onclick="adminToggleGalleryPublish('${g.id}', ${g.published !== false})">
+            ${g.published !== false ? '✅ Published' : 'Draft'}
+          </button>
+        </td>
+        <td>
+          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteGallery('${g.id}')">🗑️</button>
+        </td>
       </tr>
     `).join('');
   } catch (err) {
-    showToast('Failed to load authorities: ' + err.message, 'error');
+    showToast('Failed to load gallery: ' + err.message, 'error');
   }
 }
 
+function openAdminAddGalleryModal() {
+  document.getElementById('admin-gallery-id').value = '';
+  document.getElementById('admin-gallery-title').value = '';
+  document.getElementById('admin-gallery-category').value = 'Initiatives';
+  document.getElementById('admin-gallery-url').value = '';
+  document.getElementById('admin-gallery-desc').value = '';
+  document.getElementById('admin-gallery-published').checked = true;
+  document.getElementById('modal-admin-gallery').classList.add('active');
+}
+
+function closeAdminGalleryModal() {
+  document.getElementById('modal-admin-gallery').classList.remove('active');
+}
+
+async function handleAdminGallerySubmit(e) {
+  e.preventDefault();
+  const title = document.getElementById('admin-gallery-title').value.trim();
+  const category = document.getElementById('admin-gallery-category').value;
+  const image_url = document.getElementById('admin-gallery-url').value.trim();
+  const description = document.getElementById('admin-gallery-desc').value.trim();
+  const published = document.getElementById('admin-gallery-published').checked;
+
+  try {
+    const res = await api('/api/admin/gallery', {
+      method: 'POST',
+      body: JSON.stringify({ title, category, image_url, description, published })
+    });
+    showToast(res.message || 'Photograph added to gallery', 'success');
+    closeAdminGalleryModal();
+    loadAdminGallery();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminToggleGalleryPublish(id, currentPub) {
+  try {
+    await api(`/api/admin/gallery/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ published: !currentPub })
+    });
+    showToast(`Photograph ${!currentPub ? 'published' : 'unpublished'}`, 'success');
+    loadAdminGallery();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteGallery(id) {
+  if (!confirm('Delete photograph from gallery?')) return;
+  try {
+    await api(`/api/admin/gallery/${id}`, { method: 'DELETE' });
+    showToast('Photograph removed', 'info');
+    loadAdminGallery();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 8. Milestones (Project History)
+async function loadAdminMilestones() {
+  try {
+    const res = await api('/api/admin/milestones');
+    const items = res.milestones || [];
+    const tbody = document.getElementById('admin-milestones-tbody');
+    if (!tbody) return;
+
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">No milestones created yet. Click "Add Milestone" to begin building timeline.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items.map(m => `
+      <tr>
+        <td><strong>${m.date}</strong></td>
+        <td><strong>${m.title}</strong></td>
+        <td><small style="color:var(--text-muted);">${m.description}</small></td>
+        <td><span class="status-pill ${m.published !== false ? 'verified' : 'submitted'}">${m.published !== false ? 'Published' : 'Draft'}</span></td>
+        <td>
+          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteMilestone('${m.id}')">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function openAdminAddMilestoneModal() {
+  document.getElementById('admin-milestone-title').value = '';
+  document.getElementById('admin-milestone-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('admin-milestone-desc').value = '';
+  document.getElementById('admin-milestone-photo').value = '';
+  document.getElementById('admin-milestone-published').checked = true;
+  document.getElementById('modal-admin-milestone').classList.add('active');
+}
+
+function closeAdminMilestoneModal() {
+  document.getElementById('modal-admin-milestone').classList.remove('active');
+}
+
+async function handleAdminMilestoneSubmit(e) {
+  e.preventDefault();
+  const title = document.getElementById('admin-milestone-title').value.trim();
+  const date = document.getElementById('admin-milestone-date').value;
+  const description = document.getElementById('admin-milestone-desc').value.trim();
+  const photo_url = document.getElementById('admin-milestone-photo').value.trim();
+  const published = document.getElementById('admin-milestone-published').checked;
+
+  try {
+    await api('/api/admin/milestones', {
+      method: 'POST',
+      body: JSON.stringify({ title, date, description, photo_url, published })
+    });
+    showToast('Milestone added', 'success');
+    closeAdminMilestoneModal();
+    loadAdminMilestones();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteMilestone(id) {
+  if (!confirm('Delete milestone?')) return;
+  try {
+    await api(`/api/admin/milestones/${id}`, { method: 'DELETE' });
+    showToast('Milestone deleted', 'info');
+    loadAdminMilestones();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 9. Achievements & Certifications
+async function loadAdminAchievements() {
+  try {
+    const res = await api('/api/admin/achievements');
+    const items = res.achievements || [];
+    const tbody = document.getElementById('admin-achievements-tbody');
+    if (!tbody) return;
+
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No achievements uploaded yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = items.map(a => `
+      <tr>
+        <td><strong>${a.title}</strong></td>
+        <td><span class="status-pill accepted">${a.issuing_org}</span></td>
+        <td><small>${a.date}</small></td>
+        <td><small>${a.category || 'General'}</small></td>
+        <td><span class="status-pill ${a.published !== false ? 'verified' : 'submitted'}">${a.published !== false ? 'Published' : 'Draft'}</span></td>
+        <td>
+          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteAchievement('${a.id}')">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function openAdminAddAchievementModal() {
+  document.getElementById('admin-achievement-title').value = '';
+  document.getElementById('admin-achievement-issuer').value = '';
+  document.getElementById('admin-achievement-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('admin-achievement-desc').value = '';
+  document.getElementById('admin-achievement-url').value = '';
+  document.getElementById('admin-achievement-published').checked = true;
+  document.getElementById('modal-admin-achievement').classList.add('active');
+}
+
+function closeAdminAchievementModal() {
+  document.getElementById('modal-admin-achievement').classList.remove('active');
+}
+
+async function handleAdminAchievementSubmit(e) {
+  e.preventDefault();
+  const title = document.getElementById('admin-achievement-title').value.trim();
+  const issuing_org = document.getElementById('admin-achievement-issuer').value.trim();
+  const date = document.getElementById('admin-achievement-date').value;
+  const description = document.getElementById('admin-achievement-desc').value.trim();
+  const certificate_url = document.getElementById('admin-achievement-url').value.trim();
+  const category = document.getElementById('admin-achievement-category').value.trim();
+  const published = document.getElementById('admin-achievement-published').checked;
+
+  try {
+    await api('/api/admin/achievements', {
+      method: 'POST',
+      body: JSON.stringify({ title, issuing_org, date, description, certificate_url, category, published })
+    });
+    showToast('Achievement recorded', 'success');
+    closeAdminAchievementModal();
+    loadAdminAchievements();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteAchievement(id) {
+  if (!confirm('Delete achievement record?')) return;
+  try {
+    await api(`/api/admin/achievements/${id}`, { method: 'DELETE' });
+    showToast('Achievement deleted', 'info');
+    loadAdminAchievements();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 10. Website Content Management (CMS)
+async function loadAdminSiteContent() {
+  try {
+    const res = await api('/api/admin/site-content');
+    const c = res.content || {};
+
+    const elHeroTitle = document.getElementById('cms-hero-title');
+    if (elHeroTitle) elHeroTitle.value = c.project_name ? `${c.project_name} — ${c.tagline}` : 'Project Prithvi';
+
+    const elHeroSub = document.getElementById('cms-hero-subtitle');
+    if (elHeroSub) elHeroSub.value = c.supporting_statement || '';
+
+    const elAbout = document.getElementById('cms-about-us');
+    if (elAbout) elAbout.value = c.about_us || '';
+
+    const elMission = document.getElementById('cms-mission');
+    if (elMission) elMission.value = c.mission || '';
+
+    const elVision = document.getElementById('cms-vision');
+    if (elVision) elVision.value = c.vision || '';
+
+    const elEmail = document.getElementById('cms-contact-email');
+    if (elEmail) elEmail.value = c.contact_email || '';
+
+    const elPhone = document.getElementById('cms-contact-phone');
+    if (elPhone) elPhone.value = c.contact_phone || '';
+
+    const elAddress = document.getElementById('cms-contact-address');
+    if (elAddress) elAddress.value = c.contact_address || '';
+  } catch (err) {
+    console.error('loadAdminSiteContent error:', err);
+  }
+}
+
+async function handleAdminSiteContentSave(e) {
+  e.preventDefault();
+  const about_us = document.getElementById('cms-about-us').value.trim();
+  const mission = document.getElementById('cms-mission').value.trim();
+  const vision = document.getElementById('cms-vision').value.trim();
+  const contact_email = document.getElementById('cms-contact-email').value.trim();
+  const contact_phone = document.getElementById('cms-contact-phone').value.trim();
+  const contact_address = document.getElementById('cms-contact-address').value.trim();
+
+  try {
+    const res = await api('/api/admin/site-content', {
+      method: 'PUT',
+      body: JSON.stringify({ about_us, mission, vision, contact_email, contact_phone, contact_address })
+    });
+    showToast(res.message || 'Website content saved successfully', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 11. Settings & Audit
 async function loadAdminSettings() {
   try {
     const res = await api('/api/admin/settings');
@@ -1793,10 +2430,14 @@ async function loadAdminSettings() {
     const rates = settings.reward_rates || {};
     const xp = settings.xp_rates || {};
 
-    document.getElementById('setting-rate-non-agri').value = rates['cat-non-agri'] || 10;
-    document.getElementById('setting-rate-agri').value = rates['cat-agri'] || 8;
-    document.getElementById('setting-rate-ewaste').value = rates['cat-ewaste'] || 50;
-    document.getElementById('setting-xp-reg').value = xp.registration || 20;
+    const elNonAgri = document.getElementById('setting-rate-non-agri');
+    if (elNonAgri) elNonAgri.value = rates['cat-non-agri'] || 10;
+    const elAgri = document.getElementById('setting-rate-agri');
+    if (elAgri) elAgri.value = rates['cat-agri'] || 8;
+    const elEwaste = document.getElementById('setting-rate-ewaste');
+    if (elEwaste) elEwaste.value = rates['cat-ewaste'] || 50;
+    const elReg = document.getElementById('setting-xp-reg');
+    if (elReg) elReg.value = xp.registration || 20;
   } catch (err) {
     console.error('Failed to load settings', err);
   }
@@ -1823,7 +2464,7 @@ async function handleAdminSettingsSave(e) {
         }
       })
     });
-    showToast(res.message, 'success');
+    showToast(res.message || 'Conversion settings saved', 'success');
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -1836,13 +2477,18 @@ async function loadAdminAudit() {
     const tbody = document.getElementById('admin-audit-tbody');
     if (!tbody) return;
 
+    if (logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:24px;">No audit records found.</td></tr>`;
+      return;
+    }
+
     tbody.innerHTML = logs.map(l => `
       <tr>
-        <td><small>${new Date(l.created_at).toLocaleString()}</small></td>
+        <td><small>${new Date(l.created_at || l.timestamp).toLocaleString()}</small></td>
         <td><strong>${l.actor_name}</strong></td>
         <td><span class="status-pill scheduled">${l.action}</span></td>
         <td>${l.details}</td>
-        <td><small>${l.ip}</small></td>
+        <td><small>${l.ip || '127.0.0.1'}</small></td>
       </tr>
     `).join('');
   } catch (err) {
@@ -1851,7 +2497,7 @@ async function loadAdminAudit() {
 }
 
 function openBroadcastModal() {
-  const msg = prompt('Enter system-wide announcement message to all users:');
+  const msg = prompt('Enter official announcement message for all platform stakeholders:');
   if (!msg) return;
 
   api('/api/admin/broadcast', {
@@ -1862,9 +2508,262 @@ function openBroadcastModal() {
       target_role: 'all'
     })
   }).then(res => {
-    showToast(res.message, 'success');
+    showToast(res.message || 'Broadcast announcement delivered!', 'success');
     loadNotifications();
   }).catch(err => showToast(err.message, 'error'));
+}
+
+// ============================================================================
+// PUBLIC PORTFOLIO, GALLERY & LIGHTBOX HELPERS
+// ============================================================================
+
+async function loadPublicContent() {
+  try {
+    // 1. Content
+    const contentRes = await api('/api/public/site-content');
+    const c = contentRes.content || {};
+    if (c.about_us) {
+      const elAbout = document.getElementById('pub-about-text');
+      if (elAbout) elAbout.textContent = c.about_us;
+    }
+    if (c.mission) {
+      const elMission = document.getElementById('pub-mission-text');
+      if (elMission) elMission.textContent = c.mission;
+    }
+    if (c.vision) {
+      const elVision = document.getElementById('pub-vision-text');
+      if (elVision) elVision.textContent = c.vision;
+    }
+
+    // 2. Stats
+    const statsRes = await api('/api/public/stats');
+    const s = statsRes.stats || {};
+    const elWaste = document.getElementById('pub-stat-waste');
+    if (elWaste) elWaste.textContent = `${(s.total_waste_kg || 0).toFixed(1)} kg`;
+    const elReqs = document.getElementById('pub-stat-requests');
+    if (elReqs) elReqs.textContent = s.verified_submissions_count || 0;
+    const elCit = document.getElementById('pub-stat-citizens');
+    if (elCit) elCit.textContent = s.total_citizens_registered || 0;
+    const elStu = document.getElementById('pub-stat-students');
+    if (elStu) elStu.textContent = s.total_students_participating || 0;
+    const elPart = document.getElementById('pub-stat-partners');
+    if (elPart) elPart.textContent = s.authorized_partners_count || 0;
+
+    // 3. Milestones (Timeline)
+    const mileRes = await api('/api/public/milestones');
+    const milestones = mileRes.milestones || [];
+    const timelineEl = document.getElementById('pub-timeline-container');
+    if (timelineEl) {
+      if (milestones.length === 0) {
+        timelineEl.innerHTML = `
+          <div class="empty-state-box">
+            <div class="empty-state-icon">📜</div>
+            <div class="empty-state-title">Milestones in Progress</div>
+            <div class="empty-state-desc">Project milestones and historical field breakthroughs are being recorded and verified by administration.</div>
+          </div>
+        `;
+      } else {
+        timelineEl.innerHTML = milestones.map(m => `
+          <div class="timeline-milestone">
+            <div class="timeline-dot"></div>
+            <div class="timeline-card">
+              <div class="timeline-date">${m.date}</div>
+              <h4 class="timeline-title">${m.title}</h4>
+              <p class="timeline-desc">${m.description}</p>
+              ${m.photo_url ? `<img src="${m.photo_url}" style="max-height:160px; border-radius:6px; margin-top:8px; object-fit:cover;" />` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // 4. Achievements
+    const achRes = await api('/api/public/achievements');
+    const achievements = achRes.achievements || [];
+    const achEl = document.getElementById('pub-achievements-container');
+    if (achEl) {
+      if (achievements.length === 0) {
+        achEl.innerHTML = `
+          <div class="empty-state-box" style="grid-column: 1 / -1;">
+            <div class="empty-state-icon">🏆</div>
+            <div class="empty-state-title">Achievements &amp; Recognitions</div>
+            <div class="empty-state-desc">Official certificates and award recognitions will be published here upon verification.</div>
+          </div>
+        `;
+      } else {
+        achEl.innerHTML = achievements.map(a => `
+          <div class="achievement-card">
+            <div class="achievement-icon">🎖️</div>
+            <h4 class="achievement-title">${a.title}</h4>
+            <div class="achievement-issuer">${a.issuing_org}</div>
+            <p class="achievement-desc">${a.description || ''}</p>
+            <div class="achievement-date">Date: ${a.date} &bull; ${a.category || 'Environmental'}</div>
+            ${a.certificate_url ? `<button class="btn-secondary" style="margin-top:10px; font-size:0.78rem;" onclick="openLightbox('${a.certificate_url}', '${a.title.replace(/'/g, "\\'")}', '${a.issuing_org}', '${(a.description || '').replace(/'/g, "\\'")}')">🔍 View Certificate Document</button>` : ''}
+          </div>
+        `).join('');
+      }
+    }
+
+    // 5. Gallery Preview (up to 3 items)
+    const galRes = await api('/api/public/gallery');
+    const galItems = (galRes.gallery || []).slice(0, 3);
+    const galPrevEl = document.getElementById('pub-gallery-preview-container');
+    if (galPrevEl) {
+      if (galItems.length === 0) {
+        galPrevEl.innerHTML = `
+          <div class="empty-state-box" style="grid-column: 1 / -1;">
+            <div class="empty-state-icon">📷</div>
+            <div class="empty-state-title">Visual Gallery Coming Soon</div>
+            <div class="empty-state-desc">Official photographs of Project Prithvi drives, community collections, and school initiatives will be showcased here.</div>
+          </div>
+        `;
+      } else {
+        galPrevEl.innerHTML = galItems.map(g => `
+          <div class="gallery-card-item" onclick="openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${g.category}', '${(g.description || '').replace(/'/g, "\\'")}')">
+            <div class="gallery-thumb-wrap">
+              <img src="${g.image_url}" alt="${g.title}" class="gallery-thumb-img" />
+              <div class="gallery-cat-tag">${g.category || 'Initiative'}</div>
+            </div>
+            <div class="gallery-info">
+              <div class="gallery-item-title">${g.title}</div>
+              <div class="gallery-item-desc">${g.description || ''}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  } catch (err) {
+    console.error('loadPublicContent error:', err);
+  }
+}
+
+// Full Gallery View Page
+async function loadFullGallery(category = 'all') {
+  try {
+    let url = '/api/public/gallery';
+    if (category && category !== 'all') {
+      url += `?category=${encodeURIComponent(category)}`;
+    }
+    const res = await api(url);
+    const items = res.gallery || [];
+    const container = document.getElementById('full-gallery-grid-container');
+    if (!container) return;
+
+    if (items.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state-box" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon">📷</div>
+          <div class="empty-state-title">No Photographs in this Category</div>
+          <div class="empty-state-desc">Photographs in this category will appear once published by project administrators.</div>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = items.map(g => `
+      <div class="gallery-card-item" onclick="openLightbox('${g.image_url}', '${g.title.replace(/'/g, "\\'")}', '${g.category}', '${(g.description || '').replace(/'/g, "\\'")}')">
+        <div class="gallery-thumb-wrap">
+          <img src="${g.image_url}" alt="${g.title}" class="gallery-thumb-img" />
+          <div class="gallery-cat-tag">${g.category || 'Initiative'}</div>
+        </div>
+        <div class="gallery-info">
+          <div class="gallery-item-title">${g.title}</div>
+          <div class="gallery-item-desc">${g.description || ''}</div>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function filterGalleryCategory(category, btnEl) {
+  document.querySelectorAll('.gallery-filter-pill').forEach(b => b.classList.remove('active'));
+  if (btnEl) btnEl.classList.add('active');
+  loadFullGallery(category);
+}
+
+// Lightbox Modal
+function openLightbox(imgUrl, title, category, desc) {
+  const modal = document.getElementById('modal-lightbox');
+  if (!modal) return;
+  document.getElementById('lightbox-img').src = imgUrl;
+  document.getElementById('lightbox-title').textContent = title || 'Project Prithvi Photograph';
+  document.getElementById('lightbox-cat-badge').textContent = category || 'General';
+  document.getElementById('lightbox-desc').textContent = desc || '';
+  modal.classList.add('active');
+}
+
+function closeLightbox() {
+  const modal = document.getElementById('modal-lightbox');
+  if (modal) modal.classList.remove('active');
+}
+
+// Mandatory Password Change Handling
+function openForcePasswordChangeModal() {
+  const modal = document.getElementById('modal-force-password-change');
+  if (modal) modal.classList.add('active');
+}
+
+async function handleForcePasswordChange(e) {
+  e.preventDefault();
+  const current_password = document.getElementById('force-current-password').value;
+  const new_password = document.getElementById('force-new-password').value;
+  const confirm_password = document.getElementById('force-confirm-password').value;
+
+  if (new_password !== confirm_password) {
+    return showToast('New password and confirmation do not match.', 'error');
+  }
+  if (new_password.length < 8) {
+    return showToast('New password must be at least 8 characters long.', 'error');
+  }
+
+  try {
+    const res = await api('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password, confirm_password })
+    });
+
+    showToast(res.message || 'Password changed successfully!', 'success');
+    document.getElementById('modal-force-password-change').classList.remove('active');
+
+    if (STATE.user) {
+      STATE.user.must_change_password = false;
+    }
+
+    switchTab(getRoleHomeTab(STATE.user?.role));
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// Persistent File Upload Handler
+async function handleFileUpload(event, targetInputId, section = 'general') {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('section', section);
+
+  try {
+    showToast('Uploading file...', 'info');
+    const res = await fetch(`/api/admin/upload?section=${encodeURIComponent(section)}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${STATE.token}`
+      },
+      body: formData
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'File upload failed');
+
+    const targetInput = document.getElementById(targetInputId);
+    if (targetInput) targetInput.value = data.file_url;
+    showToast('File uploaded successfully!', 'success');
+  } catch (err) {
+    showToast('Upload error: ' + err.message, 'error');
+  }
 }
 
 // ============================================================================

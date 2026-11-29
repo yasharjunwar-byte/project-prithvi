@@ -1,300 +1,652 @@
+/**
+ * routes/admin.js - Project Prithvi Comprehensive CMS & Administration API
+ * Provides full Content Management, Record Management, User Management,
+ * Founder Portfolio, Gallery, Milestones, and Achievements control.
+ * Protected by strict backend role-based access control.
+ */
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const bcrypt = require('bcryptjs');
+const multer = require('multer');
 const db = require('../data/database');
 const { requireAuth, requireRole, sanitizeUser } = require('../middleware/auth');
 
 const router = express.Router();
 
-// All routes here require admin role
+// Enforce administrative authentication on all routes in this file
 router.use(requireAuth, requireRole('admin'));
 
-// GET /api/admin/stats
+// Configure Multer for persistent file uploads
+const UPLOAD_ROOT = path.join(__dirname, '..', 'public', 'uploads');
+if (!fs.existsSync(UPLOAD_ROOT)) {
+  fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const section = (req.body.section || req.query.section || 'general').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    const targetDir = path.join(UPLOAD_ROOT, section);
+    if (!fs.existsSync(targetDir)) {
+      fs.mkdirSync(targetDir, { recursive: true });
+    }
+    cb(null, targetDir);
+  },
+  filename: function (req, file, cb) {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safeBase = path.basename(file.originalname, ext).replace(/[^a-z0-9_-]/gi, '_');
+    const uniqueName = `${safeBase}-${Date.now()}${ext}`;
+    cb(null, uniqueName);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+  fileFilter: function (req, file, cb) {
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file format. Allowed formats: JPG, PNG, WEBP, GIF, PDF.'));
+    }
+  }
+});
+
+// ==========================================
+// 1. FILE UPLOAD ENDPOINT
+// ==========================================
+router.post('/upload', upload.single('file'), (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No file uploaded.' });
+    }
+    const section = (req.body.section || req.query.section || 'general').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    const relativeUrl = `/uploads/${section}/${req.file.filename}`;
+    db.audit(req.user.id, req.user.full_name, 'FILE_UPLOAD', `Uploaded ${req.file.originalname} -> ${relativeUrl}`);
+    return res.json({
+      success: true,
+      message: 'File uploaded successfully.',
+      file_url: relativeUrl,
+      filename: req.file.filename,
+      original_name: req.file.originalname,
+      size: req.file.size
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message || 'File upload failed.' });
+  }
+});
+
+// ==========================================
+// 2. DASHBOARD DYNAMIC METRICS
+// ==========================================
 router.get('/stats', (req, res) => {
   const users = db.getAll('users');
   const requests = db.getAll('requests');
   const authorities = db.getAll('authorities');
-  const redemptions = db.getAll('redemptions');
-  const evaluations = db.getAll('evaluations');
-  const products = db.getAll('products');
+  const activities = db.getAll('student_activities');
+  const gallery = db.getAll('gallery');
+  const milestones = db.getAll('milestones');
+  const achievements = db.getAll('achievements');
 
   const verifiedReqs = requests.filter(r => r.status === 'Verified');
-  const totalVerifiedKg = verifiedReqs.reduce((sum, r) => sum + (r.verified_qty || 0), 0);
-  const totalPointsDistributed = verifiedReqs.reduce((sum, r) => sum + (r.verified_points || 0), 0);
+  const totalVerifiedKg = verifiedReqs.reduce((sum, r) => sum + (Number(r.verified_qty) || 0), 0);
+  const totalPointsDistributed = verifiedReqs.reduce((sum, r) => sum + (Number(r.verified_points) || 0), 0);
 
   const stats = {
     total_users: users.length,
     citizens_count: users.filter(u => u.role === 'citizen').length,
+    students_count: users.filter(u => u.role === 'student').length,
+    teachers_count: users.filter(u => u.role === 'teacher').length,
+    parents_count: users.filter(u => u.role === 'parent').length,
+    organisations_count: users.filter(u => u.role === 'organisation' || u.role === 'authority').length,
     authorities_count: authorities.length,
-    schools_count: db.getAll('schools').length,
     total_waste_requests: requests.length,
     verified_requests_count: verifiedReqs.length,
     pending_requests_count: requests.filter(r => ['Submitted', 'Awaiting Authority Response'].includes(r.status)).length,
     total_waste_kg: Math.round(totalVerifiedKg * 10) / 10,
     total_points_distributed: totalPointsDistributed,
-    active_store_products: products.filter(p => p.active !== false).length,
-    pending_redemptions: redemptions.filter(r => r.status === 'Pending').length,
-    school_evaluations_count: evaluations.length
+    total_student_activities: activities.length,
+    gallery_count: gallery.length,
+    milestones_count: milestones.length,
+    achievements_count: achievements.length
   };
 
   return res.json({ success: true, stats });
 });
 
+// ==========================================
+// 3. USER MANAGEMENT (A)
+// ==========================================
 // GET /api/admin/users
 router.get('/users', (req, res) => {
   let users = db.getAll('users');
-  if (req.query.role) {
-    const qRole = req.query.role.toLowerCase();
-    users = users.filter(u => {
-      const r = (u.role || '').toLowerCase();
-      if (qRole === 'teacher') return r === 'teacher' || r === 'school';
-      if (qRole === 'organisation') return r === 'organisation' || r === 'authority';
-      if (qRole === 'citizen') return r === 'citizen' || r === 'local_user';
-      return r === qRole;
-    });
-  }
-  const safeUsers = users.map(u => sanitizeUser(u));
-  return res.json({ success: true, users: safeUsers });
-});
+  const { role, status, q } = req.query;
 
-// PUT /api/admin/users/:id/role
-router.put('/users/:id/role', (req, res) => {
-  const { role } = req.body;
-  const validRoles = ['student', 'parent', 'teacher', 'school', 'organisation', 'authority', 'citizen', 'local_user', 'admin'];
-  if (!validRoles.includes(role)) {
-    return res.status(400).json({ success: false, message: 'Invalid role.' });
+  if (role && role !== 'all') {
+    const qRole = role.toLowerCase();
+    users = users.filter(u => (u.role || '').toLowerCase() === qRole);
   }
 
-  const user = db.getById('users', req.params.id);
-  if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
-
-  const updated = db.update('users', user.id, { role });
-  db.audit(req.user.id, req.user.full_name, 'USER_ROLE_CHANGED', `Changed role of ${user.full_name} (${user.email}) to ${role}`);
-
-  return res.json({ success: true, message: `Role updated to ${role}.`, user: sanitizeUser(updated) });
-});
-
-// PUT /api/admin/users/:id/status
-router.put('/users/:id/status', (req, res) => {
-  const { status } = req.body;
-  if (!['active', 'suspended'].includes(status)) {
-    return res.status(400).json({ success: false, message: 'Status must be active or suspended.' });
+  if (status && status !== 'all') {
+    users = users.filter(u => (u.status || '').toLowerCase() === status.toLowerCase());
   }
 
-  const user = db.getById('users', req.params.id);
-  if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
-
-  const updated = db.update('users', user.id, { status });
-  db.audit(req.user.id, req.user.full_name, 'USER_STATUS_CHANGED', `Updated status of ${user.full_name} to ${status}`);
-
-  return res.json({ success: true, message: `User status updated to ${status}.`, user: sanitizeUser(updated) });
-});
-
-// GET /api/admin/authorities
-router.get('/authorities', (req, res) => {
-  const authorities = db.getAll('authorities');
-  return res.json({ success: true, authorities });
-});
-
-// POST /api/admin/authorities
-router.post('/authorities', (req, res) => {
-  const { name, category_handled, contact_person, phone, email, service_areas } = req.body;
-  if (!name || !category_handled || !contact_person) {
-    return res.status(400).json({ success: false, message: 'Name, category handled, and contact person are required.' });
+  if (q) {
+    const query = q.toLowerCase().trim();
+    users = users.filter(u =>
+      (u.full_name || '').toLowerCase().includes(query) ||
+      (u.email || '').toLowerCase().includes(query) ||
+      (u.mobile || '').includes(query) ||
+      (u.city || '').toLowerCase().includes(query)
+    );
   }
 
-  const areas = Array.isArray(service_areas)
-    ? service_areas
-    : (service_areas || '').split(',').map(s => s.trim()).filter(Boolean);
+  return res.json({ success: true, users: users.map(u => sanitizeUser(u)), count: users.length });
+});
 
-  const newAuthority = {
-    id: 'auth-' + Date.now().toString().slice(-6),
-    user_id: null,
-    name: name.trim(),
-    category_handled,
-    contact_person: contact_person.trim(),
-    phone: phone ? phone.trim() : '',
-    email: email ? email.trim() : '',
-    service_areas: areas.length > 0 ? areas : ['All PIN Codes'],
-    status: 'approved',
+// POST /api/admin/users (Add new user)
+router.post('/users', (req, res) => {
+  const { full_name, email, mobile, role = 'citizen', password, address, city, pincode } = req.body;
+  if (!full_name || !email || !mobile || !password) {
+    return res.status(400).json({ success: false, message: 'Full name, email, mobile, and password are required.' });
+  }
+
+  const existing = db.find('users', u => u.email.toLowerCase() === email.toLowerCase().trim());
+  if (existing) {
+    return res.status(400).json({ success: false, message: 'An account with this email address already exists.' });
+  }
+
+  const salt = bcrypt.genSaltSync(10);
+  const password_hash = bcrypt.hashSync(password, salt);
+
+  const newUser = {
+    full_name: full_name.trim(),
+    email: email.toLowerCase().trim(),
+    mobile: mobile.replace(/\D/g, ''),
+    password_hash,
+    role: role.toLowerCase(),
+    address: (address || '').trim(),
+    city: (city || 'Balaghat').trim(),
+    pincode: (pincode || '481001').replace(/\D/g, ''),
+    status: 'active',
+    verified: true,
+    reward_points: 0,
+    xp: 0,
+    must_change_password: false,
     created_at: new Date().toISOString()
   };
 
-  const created = db.insert('authorities', newAuthority);
-  db.audit(req.user.id, req.user.full_name, 'AUTHORITY_CREATED', `Registered authority: ${name}`);
+  const created = db.insert('users', newUser);
+  db.audit(req.user.id, req.user.full_name, 'USER_CREATED_BY_ADMIN', `Created ${newUser.role} user: ${newUser.full_name} (${newUser.email})`);
 
-  return res.status(201).json({ success: true, message: 'Authority added successfully.', authority: created });
+  return res.status(201).json({ success: true, message: 'User added successfully.', user: sanitizeUser(created) });
 });
 
-// GET /api/admin/settings
-router.get('/settings', (req, res) => {
-  const settings = db.getSettings();
-  const categories = db.getAll('categories');
-  return res.json({ success: true, settings, categories });
-});
-
-// PUT /api/admin/settings
-router.put('/settings', (req, res) => {
-  const { reward_rates, xp_rates, demo_mode } = req.body;
-
-  const currentSettings = db.getSettings();
-  const updates = {};
-
-  if (reward_rates) {
-    updates.reward_rates = { ...currentSettings.reward_rates, ...reward_rates };
-  }
-  if (xp_rates) {
-    updates.xp_rates = { ...currentSettings.xp_rates, ...xp_rates };
-  }
-  if (demo_mode !== undefined) {
-    updates.demo_mode = !!demo_mode;
-  }
-
-  const updated = db.updateSettings(updates);
-  db.audit(req.user.id, req.user.full_name, 'SETTINGS_UPDATED', `Updated system point conversion and platform configurations`);
-
-  return res.json({ success: true, message: 'System configurations updated successfully.', settings: updated });
-});
-
-// GET /api/admin/audit-logs
-router.get('/audit-logs', (req, res) => {
-  const logs = db.getAll('audit_logs');
-  return res.json({ success: true, logs });
-});
-
-// GET /api/admin/pending-approvals (Teachers & Organisations awaiting verification)
-router.get('/pending-approvals', (req, res) => {
-  const users = db.getAll('users');
-  const pending = users.filter(u =>
-    u.approval_status === 'pending' ||
-    u.approval_status === 'pending_approval' ||
-    u.status === 'pending_approval' ||
-    (u.verified === false && u.role !== 'citizen')
-  );
-  const safeList = pending.map(u => sanitizeUser(u));
-  return res.json({ success: true, pending: safeList, pending_accounts: safeList });
-});
-
-// POST /api/admin/approve-account/:id (Approve teacher or organisation)
-router.post('/approve-account/:id', (req, res) => {
+// PUT /api/admin/users/:id (Edit user)
+router.put('/users/:id', (req, res) => {
   const user = db.getById('users', req.params.id);
   if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
-  const updated = db.update('users', user.id, {
-    approval_status: 'approved',
-    status: 'active',
-    verified: true
-  });
+  const { full_name, mobile, role, status, address, city, pincode, reset_password } = req.body;
 
-  // If organisation, also update authority record
-  if (user.role === 'organisation' || user.role === 'authority') {
-    const authRecord = db.find('authorities', a => a.user_id === user.id || a.email === user.email);
-    if (authRecord) {
-      db.update('authorities', authRecord.id, { status: 'approved' });
+  // Safeguard: Do not allow deactivating or changing role of the last super admin
+  if (user.super_admin && (status === 'suspended' || (role && role !== 'admin'))) {
+    const otherSuperAdmins = db.filter('users', u => u.super_admin && u.id !== user.id && u.status === 'active');
+    if (otherSuperAdmins.length === 0) {
+      return res.status(400).json({ success: false, message: 'Cannot deactivate or change the role of the only active Super Administrator.' });
     }
   }
 
-  db.addNotification(
-    user.id,
-    'Account Approved! 🎉',
-    `Your ${user.role} registration has been reviewed and officially approved by platform administration. You now have full operational access.`,
-    'account_approval'
-  );
+  const updates = {};
+  if (full_name) updates.full_name = full_name.trim();
+  if (mobile) updates.mobile = mobile.replace(/\D/g, '');
+  if (role) updates.role = role.toLowerCase();
+  if (status) updates.status = status;
+  if (address !== undefined) updates.address = address.trim();
+  if (city !== undefined) updates.city = city.trim();
+  if (pincode !== undefined) updates.pincode = pincode.replace(/\D/g, '');
 
-  db.audit(req.user.id, req.user.full_name, 'ACCOUNT_APPROVED', `Approved ${user.role} account for ${user.full_name} (${user.email})`);
+  if (reset_password) {
+    if (reset_password.length < 8) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters long.' });
+    }
+    updates.password_hash = bcrypt.hashSync(reset_password, 10);
+    updates.must_change_password = true;
+  }
 
-  return res.json({ success: true, message: `Account for ${user.full_name} has been approved.`, user: sanitizeUser(updated) });
+  const updated = db.update('users', user.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'USER_UPDATED_BY_ADMIN', `Updated user ${user.full_name} (${user.email})`);
+
+  return res.json({ success: true, message: 'User updated successfully.', user: sanitizeUser(updated) });
 });
 
-// POST /api/admin/reject-account/:id
-router.post('/reject-account/:id', (req, res) => {
-  const { reason } = req.body;
+// DELETE /api/admin/users/:id (Remove user)
+router.delete('/users/:id', (req, res) => {
   const user = db.getById('users', req.params.id);
   if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
-  const updated = db.update('users', user.id, {
-    approval_status: 'rejected',
-    status: 'rejected'
-  });
+  // Safeguard: Cannot delete self
+  if (user.id === req.user.id) {
+    return res.status(400).json({ success: false, message: 'You cannot delete your own administrative account.' });
+  }
 
-  db.addNotification(
-    user.id,
-    'Account Registration Status',
-    `Your ${user.role} application was not approved. Reason: ${reason || 'Verification criteria not met.'}`,
-    'account_approval'
-  );
+  // Safeguard: Cannot delete if last super admin
+  if (user.super_admin) {
+    const superAdmins = db.filter('users', u => u.super_admin && u.id !== user.id);
+    if (superAdmins.length === 0) {
+      return res.status(400).json({ success: false, message: 'Cannot delete the only Super Administrator.' });
+    }
+  }
 
-  db.audit(req.user.id, req.user.full_name, 'ACCOUNT_REJECTED', `Rejected ${user.role} account for ${user.full_name}: ${reason}`);
+  db.delete('users', user.id);
+  db.audit(req.user.id, req.user.full_name, 'USER_DELETED_BY_ADMIN', `Deleted account ${user.full_name} (${user.email})`);
 
-  return res.json({ success: true, message: `Account for ${user.full_name} rejected.`, user: sanitizeUser(updated) });
+  return res.json({ success: true, message: `Account for ${user.full_name} has been removed.` });
 });
 
-// GET /api/admin/parent-links
-router.get('/parent-links', (req, res) => {
-  const links = db.getAll('parent_student_links');
-  return res.json({ success: true, links });
+// ==========================================
+// 4. RECORD MANAGEMENT (B)
+// ==========================================
+// GET /api/admin/records (Waste requests and submissions)
+router.get('/records', (req, res) => {
+  let requests = db.getAll('requests') || [];
+  const { category, status, q } = req.query;
+
+  if (category && category !== 'all') {
+    requests = requests.filter(r => (r.category_id || '').toLowerCase() === category.toLowerCase() || (r.category_name || '').toLowerCase().includes(category.toLowerCase()));
+  }
+
+  if (status && status !== 'all') {
+    requests = requests.filter(r => (r.status || '').toLowerCase() === status.toLowerCase());
+  }
+
+  if (q) {
+    const query = q.toLowerCase().trim();
+    requests = requests.filter(r =>
+      (r.id || '').toLowerCase().includes(query) ||
+      (r.user_name || '').toLowerCase().includes(query) ||
+      (r.waste_type || '').toLowerCase().includes(query) ||
+      (r.city || '').toLowerCase().includes(query) ||
+      (r.pincode || '').includes(query)
+    );
+  }
+
+  requests.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return res.json({ success: true, records: requests, count: requests.length });
 });
 
-// POST /api/admin/link-parent-student
-router.post('/link-parent-student', (req, res) => {
-  const { parent_id, student_id, relationship = 'Parent' } = req.body;
-  if (!parent_id || !student_id) {
-    return res.status(400).json({ success: false, message: 'Parent ID and Student ID are required.' });
+// POST /api/admin/records (Add waste record)
+router.post('/records', (req, res) => {
+  const { user_name, user_mobile, category_name, waste_type, estimated_qty, unit = 'kg', address, city, pincode, status = 'Verified', verified_qty, verified_points } = req.body;
+  if (!user_name || !waste_type || !estimated_qty) {
+    return res.status(400).json({ success: false, message: 'User name, waste type, and quantity are required.' });
   }
 
-  const parent = db.getById('users', parent_id);
-  const student = db.getById('users', student_id);
-
-  if (!parent || parent.role !== 'parent') {
-    return res.status(400).json({ success: false, message: 'Invalid parent account.' });
-  }
-  if (!student || student.role !== 'student') {
-    return res.status(400).json({ success: false, message: 'Invalid student account.' });
-  }
-
-  const existingLink = db.find('parent_student_links', l => l.parent_id === parent.id && l.student_id === student.id);
-  if (existingLink) {
-    db.update('parent_student_links', existingLink.id, { status: 'verified' });
-    return res.json({ success: true, message: 'Parent-student link verified.', link: existingLink });
-  }
-
-  const newLink = {
-    parent_id: parent.id,
-    student_id: student.id,
-    student_name: student.full_name,
-    school_name: student.school_name,
-    class_grade: student.class_grade,
-    relationship,
-    status: 'verified',
-    verified_at: new Date().toISOString()
+  const newRecord = {
+    id: 'REQ-' + Date.now().toString().slice(-6),
+    user_id: req.user.id,
+    user_name: user_name.trim(),
+    user_mobile: user_mobile ? user_mobile.replace(/\D/g, '') : '',
+    category_id: req.body.category_id || 'cat-non-agri',
+    category_name: category_name || 'Non-Agricultural Waste',
+    waste_type: waste_type.trim(),
+    estimated_qty: Number(estimated_qty),
+    unit,
+    address: (address || 'Balaghat').trim(),
+    city: (city || 'Balaghat').trim(),
+    pincode: (pincode || '481001').replace(/\D/g, ''),
+    preferred_date: req.body.preferred_date || new Date().toISOString().split('T')[0],
+    photo_url: req.body.photo_url || '/assets/sample-generic.jpg',
+    description: req.body.description || 'Admin logged collection record',
+    status,
+    verified_qty: Number(verified_qty) || Number(estimated_qty),
+    verified_points: Number(verified_points) || Math.round((Number(verified_qty) || Number(estimated_qty)) * 10),
+    created_at: new Date().toISOString()
   };
 
-  const created = db.insert('parent_student_links', newLink);
-  db.audit(req.user.id, req.user.full_name, 'PARENT_STUDENT_LINKED', `Linked parent ${parent.full_name} with student ${student.full_name}`);
+  const created = db.insert('requests', newRecord);
+  db.audit(req.user.id, req.user.full_name, 'RECORD_CREATED', `Created waste record ${created.id} for ${user_name}`);
 
-  return res.status(201).json({ success: true, message: 'Parent-student link established successfully.', link: created });
+  return res.status(201).json({ success: true, message: 'Waste record created successfully.', record: created });
 });
 
-// POST /api/admin/broadcast
-router.post('/broadcast', (req, res) => {
-  const { title, message, target_role } = req.body;
-  if (!title || !message) {
-    return res.status(400).json({ success: false, message: 'Title and message are required.' });
+// PUT /api/admin/records/:id (Edit waste record)
+router.put('/records/:id', (req, res) => {
+  const record = db.getById('requests', req.params.id);
+  if (!record) return res.status(404).json({ success: false, message: 'Record not found.' });
+
+  const updates = { ...req.body };
+  delete updates.id;
+  delete updates.created_at;
+
+  const updated = db.update('requests', record.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'RECORD_UPDATED', `Updated waste record ${record.id}`);
+
+  return res.json({ success: true, message: 'Record updated successfully.', record: updated });
+});
+
+// DELETE /api/admin/records/:id (Delete waste record)
+router.delete('/records/:id', (req, res) => {
+  const record = db.getById('requests', req.params.id);
+  if (!record) return res.status(404).json({ success: false, message: 'Record not found.' });
+
+  db.delete('requests', record.id);
+  db.audit(req.user.id, req.user.full_name, 'RECORD_DELETED', `Deleted record ${record.id}`);
+
+  return res.json({ success: true, message: 'Record deleted successfully.' });
+});
+
+// ==========================================
+// 5. ENVIRONMENTAL MANAGEMENT (C)
+// ==========================================
+// GET /api/admin/activities
+router.get('/activities', (req, res) => {
+  const activities = db.getAll('student_activities') || [];
+  activities.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  return res.json({ success: true, activities, count: activities.length });
+});
+
+// POST /api/admin/activities
+router.post('/activities', (req, res) => {
+  const { student_name, school_name, task_category, title, description, completion_date, status = 'verified_by_teacher' } = req.body;
+  if (!student_name || !title || !task_category) {
+    return res.status(400).json({ success: false, message: 'Student name, title, and task category are required.' });
   }
 
-  const allUsers = db.getAll('users');
-  const recipients = target_role && target_role !== 'all'
-    ? allUsers.filter(u => u.role === target_role)
-    : allUsers;
+  const newActivity = {
+    id: 'act-' + Date.now().toString().slice(-6),
+    student_id: req.body.student_id || null,
+    student_name: student_name.trim(),
+    school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
+    team_name: req.body.team_name || 'Eco Warriors',
+    task_category,
+    title: title.trim(),
+    description: (description || '').trim(),
+    before_photo: req.body.before_photo || '',
+    after_photo: req.body.after_photo || '',
+    completion_date: completion_date || new Date().toISOString().split('T')[0],
+    status,
+    verified_by: req.user.full_name,
+    teacher_feedback: req.body.teacher_feedback || 'Verified by Administration.',
+    created_at: new Date().toISOString()
+  };
 
-  recipients.forEach(u => {
-    db.addNotification(u.id, title, message, 'announcement');
-  });
+  const created = db.insert('student_activities', newActivity);
+  db.audit(req.user.id, req.user.full_name, 'ACTIVITY_CREATED', `Logged activity ${created.id}: ${title}`);
 
-  db.audit(req.user.id, req.user.full_name, 'BROADCAST_SENT', `Sent broadcast "${title}" to ${recipients.length} users`);
+  return res.status(201).json({ success: true, message: 'Environmental activity added successfully.', activity: created });
+});
 
-  return res.json({
-    success: true,
-    message: `Broadcast message sent to ${recipients.length} users.`
-  });
+// PUT /api/admin/activities/:id
+router.put('/activities/:id', (req, res) => {
+  const act = db.getById('student_activities', req.params.id);
+  if (!act) return res.status(404).json({ success: false, message: 'Activity not found.' });
+
+  const updates = { ...req.body };
+  delete updates.id;
+  delete updates.created_at;
+
+  const updated = db.update('student_activities', act.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'ACTIVITY_UPDATED', `Updated activity ${act.id}`);
+
+  return res.json({ success: true, message: 'Activity updated successfully.', activity: updated });
+});
+
+// DELETE /api/admin/activities/:id
+router.delete('/activities/:id', (req, res) => {
+  const act = db.getById('student_activities', req.params.id);
+  if (!act) return res.status(404).json({ success: false, message: 'Activity not found.' });
+
+  db.delete('student_activities', act.id);
+  db.audit(req.user.id, req.user.full_name, 'ACTIVITY_DELETED', `Deleted activity ${act.id}`);
+
+  return res.json({ success: true, message: 'Activity deleted successfully.' });
+});
+
+// ==========================================
+// 6. WEBSITE CONTENT MANAGEMENT (CMS - D)
+// ==========================================
+// GET /api/admin/site-content
+router.get('/site-content', (req, res) => {
+  const content = db.getSiteContent();
+  return res.json({ success: true, content });
+});
+
+// PUT /api/admin/site-content
+router.put('/site-content', (req, res) => {
+  const updates = req.body;
+  const updated = db.updateSiteContent(updates);
+  db.audit(req.user.id, req.user.full_name, 'SITE_CONTENT_UPDATED', 'Updated public website CMS content');
+
+  return res.json({ success: true, message: 'Website content updated successfully.', content: updated });
+});
+
+// ==========================================
+// 7. FOUNDER PORTFOLIO MANAGEMENT (Section 5 & 6)
+// ==========================================
+// GET /api/admin/founders
+router.get('/founders', (req, res) => {
+  const founders = db.getAll('founder_profiles') || [];
+  founders.sort((a, b) => (a.order || 0) - (b.order || 0));
+  return res.json({ success: true, founders });
+});
+
+// PUT /api/admin/founders/:id
+router.put('/founders/:id', (req, res) => {
+  const founder = db.getById('founder_profiles', req.params.id);
+  if (!founder) return res.status(404).json({ success: false, message: 'Founder profile not found.' });
+
+  const { name, designation, role, biography, photo_url, institution } = req.body;
+  const updates = {};
+  if (name) updates.name = name.trim();
+  if (designation) updates.designation = designation.trim();
+  if (role) updates.role = role.trim();
+  if (biography) updates.biography = biography.trim();
+  if (photo_url) updates.photo_url = photo_url.trim();
+  if (institution) updates.institution = institution.trim();
+
+  const updated = db.update('founder_profiles', founder.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'FOUNDER_PROFILE_UPDATED', `Updated founder profile: ${founder.name}`);
+
+  return res.json({ success: true, message: 'Founder profile updated successfully.', founder: updated });
+});
+
+// ==========================================
+// 8. PROJECT HISTORY MANAGEMENT (Milestones)
+// ==========================================
+// GET /api/admin/milestones
+router.get('/milestones', (req, res) => {
+  const milestones = db.getAll('milestones') || [];
+  milestones.sort((a, b) => new Date(a.date || a.created_at) - new Date(b.date || b.created_at));
+  return res.json({ success: true, milestones, count: milestones.length });
+});
+
+// POST /api/admin/milestones
+router.post('/milestones', (req, res) => {
+  const { title, date, description, photo_url, published = true, order = 0 } = req.body;
+  if (!title || !description) {
+    return res.status(400).json({ success: false, message: 'Milestone title and description are required.' });
+  }
+
+  const milestone = {
+    title: title.trim(),
+    date: date || new Date().toISOString().split('T')[0],
+    description: description.trim(),
+    photo_url: photo_url ? photo_url.trim() : '',
+    published: published !== false,
+    order: Number(order) || 0,
+    created_at: new Date().toISOString()
+  };
+
+  const created = db.insert('milestones', milestone);
+  db.audit(req.user.id, req.user.full_name, 'MILESTONE_CREATED', `Added milestone: ${title}`);
+
+  return res.status(201).json({ success: true, message: 'Milestone added successfully.', milestone: created });
+});
+
+// PUT /api/admin/milestones/:id
+router.put('/milestones/:id', (req, res) => {
+  const milestone = db.getById('milestones', req.params.id);
+  if (!milestone) return res.status(404).json({ success: false, message: 'Milestone not found.' });
+
+  const updates = { ...req.body };
+  delete updates.id;
+  delete updates.created_at;
+
+  const updated = db.update('milestones', milestone.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'MILESTONE_UPDATED', `Updated milestone: ${milestone.title}`);
+
+  return res.json({ success: true, message: 'Milestone updated successfully.', milestone: updated });
+});
+
+// DELETE /api/admin/milestones/:id
+router.delete('/milestones/:id', (req, res) => {
+  const milestone = db.getById('milestones', req.params.id);
+  if (!milestone) return res.status(404).json({ success: false, message: 'Milestone not found.' });
+
+  db.delete('milestones', milestone.id);
+  db.audit(req.user.id, req.user.full_name, 'MILESTONE_DELETED', `Deleted milestone: ${milestone.title}`);
+
+  return res.json({ success: true, message: 'Milestone deleted successfully.' });
+});
+
+// ==========================================
+// 9. ACHIEVEMENTS & CERTIFICATIONS MANAGEMENT
+// ==========================================
+// GET /api/admin/achievements
+router.get('/achievements', (req, res) => {
+  const achievements = db.getAll('achievements') || [];
+  achievements.sort((a, b) => (a.order || 0) - (b.order || 0) || new Date(b.date || b.created_at) - new Date(a.date || a.created_at));
+  return res.json({ success: true, achievements, count: achievements.length });
+});
+
+// POST /api/admin/achievements
+router.post('/achievements', (req, res) => {
+  const { title, issuing_org, date, description, category = 'Environmental', certificate_url, published = true, order = 0 } = req.body;
+  if (!title || !issuing_org) {
+    return res.status(400).json({ success: false, message: 'Title and issuing organization are required.' });
+  }
+
+  const achievement = {
+    title: title.trim(),
+    issuing_org: issuing_org.trim(),
+    date: date || new Date().toISOString().split('T')[0],
+    description: (description || '').trim(),
+    category: category.trim(),
+    certificate_url: certificate_url ? certificate_url.trim() : '',
+    published: published !== false,
+    order: Number(order) || 0,
+    created_at: new Date().toISOString()
+  };
+
+  const created = db.insert('achievements', achievement);
+  db.audit(req.user.id, req.user.full_name, 'ACHIEVEMENT_CREATED', `Added achievement: ${title}`);
+
+  return res.status(201).json({ success: true, message: 'Achievement added successfully.', achievement: created });
+});
+
+// PUT /api/admin/achievements/:id
+router.put('/achievements/:id', (req, res) => {
+  const ach = db.getById('achievements', req.params.id);
+  if (!ach) return res.status(404).json({ success: false, message: 'Achievement not found.' });
+
+  const updates = { ...req.body };
+  delete updates.id;
+  delete updates.created_at;
+
+  const updated = db.update('achievements', ach.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'ACHIEVEMENT_UPDATED', `Updated achievement: ${ach.title}`);
+
+  return res.json({ success: true, message: 'Achievement updated successfully.', achievement: updated });
+});
+
+// DELETE /api/admin/achievements/:id
+router.delete('/achievements/:id', (req, res) => {
+  const ach = db.getById('achievements', req.params.id);
+  if (!ach) return res.status(404).json({ success: false, message: 'Achievement not found.' });
+
+  db.delete('achievements', ach.id);
+  db.audit(req.user.id, req.user.full_name, 'ACHIEVEMENT_DELETED', `Deleted achievement: ${ach.title}`);
+
+  return res.json({ success: true, message: 'Achievement deleted successfully.' });
+});
+
+// ==========================================
+// 10. DEDICATED GALLERY MANAGEMENT (Section 4)
+// ==========================================
+// GET /api/admin/gallery
+router.get('/gallery', (req, res) => {
+  const gallery = db.getAll('gallery') || [];
+  gallery.sort((a, b) => (a.order || 0) - (b.order || 0) || new Date(b.created_at) - new Date(a.created_at));
+  return res.json({ success: true, gallery, count: gallery.length });
+});
+
+// POST /api/admin/gallery
+router.post('/gallery', (req, res) => {
+  const { title, description, category = 'Initiatives', image_url, published = true, order = 0 } = req.body;
+  if (!title || !image_url) {
+    return res.status(400).json({ success: false, message: 'Title and image URL are required.' });
+  }
+
+  const galleryItem = {
+    title: title.trim(),
+    description: (description || '').trim(),
+    category: category.trim(),
+    image_url: image_url.trim(),
+    published: published !== false,
+    order: Number(order) || 0,
+    created_at: new Date().toISOString()
+  };
+
+  const created = db.insert('gallery', galleryItem);
+  db.audit(req.user.id, req.user.full_name, 'GALLERY_ITEM_CREATED', `Added gallery photograph: ${title}`);
+
+  return res.status(201).json({ success: true, message: 'Photograph added to gallery.', item: created });
+});
+
+// PUT /api/admin/gallery/:id
+router.put('/gallery/:id', (req, res) => {
+  const item = db.getById('gallery', req.params.id);
+  if (!item) return res.status(404).json({ success: false, message: 'Gallery item not found.' });
+
+  const updates = { ...req.body };
+  delete updates.id;
+  delete updates.created_at;
+
+  const updated = db.update('gallery', item.id, updates);
+  db.audit(req.user.id, req.user.full_name, 'GALLERY_ITEM_UPDATED', `Updated gallery photograph: ${item.title}`);
+
+  return res.json({ success: true, message: 'Gallery photograph updated.', item: updated });
+});
+
+// DELETE /api/admin/gallery/:id
+router.delete('/gallery/:id', (req, res) => {
+  const item = db.getById('gallery', req.params.id);
+  if (!item) return res.status(404).json({ success: false, message: 'Gallery item not found.' });
+
+  db.delete('gallery', item.id);
+  db.audit(req.user.id, req.user.full_name, 'GALLERY_ITEM_DELETED', `Deleted gallery item: ${item.title}`);
+
+  return res.json({ success: true, message: 'Gallery item deleted successfully.' });
+});
+
+// ==========================================
+// 11. AUDIT LOGS & SETTINGS
+// ==========================================
+router.get('/audit-logs', (req, res) => {
+  const logs = db.getAll('audit_logs') || [];
+  return res.json({ success: true, logs, count: logs.length });
+});
+
+router.get('/settings', (req, res) => {
+  return res.json({ success: true, settings: db.getSettings(), categories: db.getAll('categories') });
+});
+
+router.put('/settings', (req, res) => {
+  const updated = db.updateSettings(req.body);
+  db.audit(req.user.id, req.user.full_name, 'SETTINGS_UPDATED', 'Updated platform configuration settings');
+  return res.json({ success: true, message: 'Settings saved.', settings: updated });
 });
 
 module.exports = router;

@@ -11,51 +11,40 @@
 </head>
 <body>
 
-  <!-- QUICK DEMO SWITCHER BAR (All 5 Roles + Master Admin) -->
-  <div class="demo-banner">
-    <div class="demo-banner-title">
-      <span>🌍 PROJECT PRITHVI</span>
-      <span style="opacity:0.8; font-weight:normal;">| Multi-Role Quick Switch:</span>
-    </div>
-    <div class="demo-pills">
-      <button class="demo-pill-btn" style="background:linear-gradient(135deg,#059669,#10b981); color:#fff; font-weight:700;" onclick="demoLogin('kshitijtemporary32@gmail.com')">👑 Admin Kshitij</button>
-      <button class="demo-pill-btn" style="background:linear-gradient(135deg,#7c3aed,#8b5cf6); color:#fff; font-weight:700;" onclick="demoLogin('arjunwaryash@gmail.com')">👑 Admin Arjun</button>
-      <button class="demo-pill-btn" onclick="demoLogin('student@prithvi.org')">🎓 Student (Kabir)</button>
-      <button class="demo-pill-btn" onclick="demoLogin('parent@prithvi.org')">👨‍👩‍👧 Parent (Deepak)</button>
-      <button class="demo-pill-btn" onclick="demoLogin('school@prithvi.org')">🏫 Teacher (Sunita)</button>
-      <button class="demo-pill-btn" onclick="demoLogin('authority@prithvi.org')">🏢 Organisation (IMC)</button>
-      <button class="demo-pill-btn" onclick="demoLogin('gaushala@prithvi.org')">🐄 Gaushala (Gopal)</button>
-      <button class="demo-pill-btn" onclick="demoLogin('citizen@prithvi.org')">👤 Local User (Aarav)</button>
-      <button class="demo-pill-btn" onclick="showLandingPage()" style="background:rgba(255,255,255,0.25);">🏠 Landing Page</button>
-    </div>
-  </div>
-
   <!-- VIEW 1: PUBLIC LANDING PAGE -->
   <div id="view-landing">
-    <!-- Landing Header -->
-    <header class="topbar" style="position:relative;">
-      <div class="logo-brand">
+    <!-- Landing Header with Public Navigation -->
+    <header class="topbar" style="position:sticky; top:0; z-index:100; backdrop-filter:blur(12px); background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border-subtle);">
+      <div class="logo-brand" style="cursor:pointer;" onclick="showLandingPage()">
         <div class="logo-icon-globe">🌱</div>
         <div class="logo-text">
           <h1>PROJECT PRITHVI</h1>
-          <span>Unified Environmental Technology Ecosystem</span>
+          <span>PM SHRI Kendriya Vidyalaya Balaghat</span>
         </div>
       </div>
+      <nav class="public-nav" style="display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+        <a href="#view-landing" onclick="showLandingPage()" style="color:var(--text-main); font-size:0.9rem; font-weight:600; text-decoration:none;">Home</a>
+        <a href="#section-founders" onclick="showLandingPage()" style="color:var(--text-muted); font-size:0.9rem; font-weight:600; text-decoration:none;">About &amp; Founders</a>
+        <a href="#section-initiatives" onclick="showLandingPage()" style="color:var(--text-muted); font-size:0.9rem; font-weight:600; text-decoration:none;">Initiatives</a>
+        <a href="javascript:void(0)" onclick="showGalleryView()" style="color:var(--text-muted); font-size:0.9rem; font-weight:600; text-decoration:none;">📷 Gallery</a>
+        <a href="#section-achievements" onclick="showLandingPage()" style="color:var(--text-muted); font-size:0.9rem; font-weight:600; text-decoration:none;">Achievements</a>
+        <a href="#section-impact" onclick="showLandingPage()" style="color:var(--text-muted); font-size:0.9rem; font-weight:600; text-decoration:none;">Impact Stats</a>
+      </nav>
       <div class="topbar-right">
         <button class="btn-secondary" onclick="openAuthModal('login')">Sign In</button>
-        <button class="btn-primary" onclick="openAuthModal('register')">Register / Sign Up</button>
+        <button class="btn-primary" onclick="openAuthModal('register')">Register / Join</button>
         <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
       </div>
     </header>
 
     <!-- Hero Section -->
     <section class="landing-hero">
-      <div class="hero-pill">🌿 Digital Environmental Action &bull; 5 Dedicated Stakeholder Roles</div>
-      <h1 class="landing-title">
+      <div class="hero-pill">🌿 Digital Environmental Action &bull; PM SHRI KV Balaghat</div>
+      <h1 class="landing-title" id="pub-hero-title">
         Unified Pollution Control &amp; <br />
         <span class="gradient-text">Smart Waste Management</span>
       </h1>
-      <p class="landing-subtitle">
+      <p class="landing-subtitle" id="pub-hero-subtitle">
         Connecting Students, Parents, School Teachers, Municipal Corporations &amp; Gaushalas, and Citizens into one high-impact digital sustainability ecosystem.
       </p>
       <div class="hero-actions">
@@ -63,10 +52,10 @@
           🚀 Choose Your Role to Join
         </button>
         <button class="btn-secondary" style="padding:14px 24px; font-size:1rem;" onclick="openAuthModal('login')">
-          🔑 Account Login
+          🔑 Account Sign In
         </button>
-        <button class="btn-secondary" style="padding:14px 24px; font-size:1rem;" onclick="demoLogin('student@prithvi.org')">
-          ⚡ Try Student Demo
+        <button class="btn-secondary" style="padding:14px 24px; font-size:1rem;" onclick="showGalleryView()">
+          📷 Explore Public Gallery
         </button>
       </div>
 
@@ -125,7 +114,15 @@
     </section>
 
     <!-- Waste Streams & School Challenge Highlights -->
-    <section class="content-body" style="padding-top:0;">
+    <section id="section-initiatives" class="content-body" style="padding-top:0;">
+      <div style="text-align:center; margin: 32px 0 20px;">
+        <span class="status-pill accepted">Three Structured Resource Channels</span>
+        <h2 style="font-size:1.8rem; font-weight:800; margin-top:8px;">Certified Waste Collection Streams</h2>
+        <p style="color:var(--text-muted); font-size:0.92rem; max-width:600px; margin:0 auto;">
+          Automated routing to municipal bodies, registered gaushalas, and CPCB-certified recyclers.
+        </p>
+      </div>
+
       <div class="category-card-group">
         <div class="category-select-card" style="cursor:default;">
           <div class="cat-badge">10 Pts / kg</div>
@@ -143,10 +140,259 @@
           <div class="cat-badge">50 Pts / kg</div>
           <div class="cat-icon-lg">🔋</div>
           <div class="cat-title">E-Waste</div>
-          <div class="cat-desc">Electronics, swollen batteries, circuit boards &bull; Routed to CPCB Authorised Recyclers.</div>
+          <div class="cat-desc">Electronics, batteries, computer hardware &bull; Routed to CPCB Authorised E-Waste Recyclers.</div>
         </div>
       </div>
     </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION: FOUNDER PORTFOLIO & LEADERSHIP -->
+    <!-- ===================================================================== -->
+    <section id="section-founders" class="content-body">
+      <div class="portfolio-header-banner">
+        <div class="portfolio-institution">🏛️ PM SHRI Kendriya Vidyalaya Balaghat</div>
+        <h2 style="font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight:900; letter-spacing:-0.02em; margin-bottom:8px;">PROJECT PRITHVI</h2>
+        <div class="portfolio-tagline">"Innovating for a Greener Tomorrow."</div>
+        <p class="portfolio-statement">Driven by ideas. Built through innovation. Inspired by our planet.</p>
+      </div>
+
+      <div style="text-align:center; margin-bottom:24px;">
+        <span class="status-pill in_progress">Leadership &amp; Vision</span>
+        <h3 style="font-size:1.6rem; font-weight:800; margin-top:6px;">Meet the Founders</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Student innovators leading environmental technology and community sustainability.</p>
+      </div>
+
+      <div class="founders-grid">
+        <!-- FOUNDER 1: Kshitij Pawar -->
+        <div class="founder-card">
+          <div class="founder-img-wrapper">
+            <img src="/assets/kshitij-pawar.jpg" alt="Kshitij Pawar - Founder" class="founder-img" />
+            <div class="founder-badge-overlay">
+              <span>🌱 Founder</span>
+            </div>
+          </div>
+          <div class="founder-body">
+            <h4 class="founder-name">Kshitij Pawar</h4>
+            <div class="founder-role-title">💡 Ideation &amp; Research</div>
+            <p class="founder-bio">
+              "Kshitij Pawar initiated Project Prithvi and developed its foundational idea through environmental research, conceptual planning and identification of environmental challenges."
+            </p>
+            <div class="founder-footer">
+              <span>🏫 PM SHRI Kendriya Vidyalaya Balaghat</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- FOUNDER 2: Yash Arjunwar -->
+        <div class="founder-card">
+          <div class="founder-img-wrapper">
+            <img src="/assets/yash-arjunwar.jpg" alt="Yash Arjunwar - Co-founder" class="founder-img" />
+            <div class="founder-badge-overlay">
+              <span>💻 Co-founder</span>
+            </div>
+          </div>
+          <div class="founder-body">
+            <h4 class="founder-name">Yash Arjunwar</h4>
+            <div class="founder-role-title">⚡ Development &amp; Technology</div>
+            <p class="founder-bio">
+              "Yash Arjunwar led the technical development of Project Prithvi, contributing to its coding, website development and digital dashboard implementation."
+            </p>
+            <div class="founder-footer">
+              <span>🏫 PM SHRI Kendriya Vidyalaya Balaghat</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- About Project Prithvi, Mission & Vision -->
+      <div class="prithvi-card" style="margin-bottom:32px;">
+        <h3 class="card-title" style="font-size:1.4rem; margin-bottom:12px;">About Project Prithvi</h3>
+        <p id="pub-about-text" style="color:var(--text-muted); line-height:1.75; font-size:0.98rem;">
+          Project Prithvi is a student-led environmental initiative focused on addressing environmental challenges through technology, awareness and collective action. Initiated at PM SHRI Kendriya Vidyalaya Balaghat, the platform bridges digital waste collection with school-based pollution control initiatives to create measurable ecological restoration.
+        </p>
+      </div>
+
+      <div class="mission-vision-grid">
+        <div class="mv-card mission">
+          <div class="mv-title" style="color:var(--primary-500);">🎯 Mission</div>
+          <p class="mv-text" id="pub-mission-text">
+            To combat environmental pollution through community-driven smart waste management and student-led environmental initiatives, creating a sustainable and zero-waste tomorrow.
+          </p>
+        </div>
+        <div class="mv-card vision">
+          <div class="mv-title" style="color:#3b82f6;">🔭 Vision</div>
+          <p class="mv-text" id="pub-vision-text">
+            A unified digital ecosystem uniting citizens, students, schools, municipal authorities, and recyclers to achieve measurable environmental restoration and circular waste practices.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION: PROJECT HISTORY & TIMELINE -->
+    <!-- ===================================================================== -->
+    <section id="section-history" class="content-body">
+      <div style="text-align:center; margin-bottom:28px;">
+        <span class="status-pill info">Chronological Journey</span>
+        <h3 style="font-size:1.6rem; font-weight:800; margin-top:6px;">Project History &amp; Milestones</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem;">From conceptual research at KV Balaghat to community-wide implementation.</p>
+      </div>
+
+      <div id="pub-timeline-container" class="timeline-track">
+        <!-- Rendered dynamically by loadPublicHistory() or displays empty state -->
+        <div class="empty-state-box">
+          <div class="empty-state-icon">📜</div>
+          <div class="empty-state-title">Milestones in Progress</div>
+          <div class="empty-state-desc">Project milestones and historical field breakthroughs are being recorded and verified by administration.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION: ACHIEVEMENTS & CERTIFICATIONS -->
+    <!-- ===================================================================== -->
+    <section id="section-achievements" class="content-body">
+      <div style="text-align:center; margin-bottom:28px;">
+        <span class="status-pill warning">Verified Recognitions</span>
+        <h3 style="font-size:1.6rem; font-weight:800; margin-top:6px;">Achievements &amp; Certifications</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Official recognitions, environmental awards, and institution-verified certificates.</p>
+      </div>
+
+      <div id="pub-achievements-container" class="achievements-grid">
+        <!-- Rendered dynamically by loadPublicAchievements() or displays empty state -->
+        <div class="empty-state-box" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon">🏆</div>
+          <div class="empty-state-title">Achievements &amp; Recognitions</div>
+          <div class="empty-state-desc">Official certificates and award recognitions will be published here upon verification.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION: PUBLIC GALLERY PREVIEW -->
+    <!-- ===================================================================== -->
+    <section id="section-gallery-preview" class="content-body">
+      <div class="card-header-flex" style="margin-bottom:20px;">
+        <div>
+          <span class="status-pill accepted">Visual Documentation</span>
+          <h3 style="font-size:1.6rem; font-weight:800; margin-top:6px;">Field Activities &amp; Visual Gallery</h3>
+          <p style="color:var(--text-muted); font-size:0.9rem;">Photographs of plantation drives, waste audits, and community collections.</p>
+        </div>
+        <button class="btn-primary" onclick="showGalleryView()">View Full Gallery &rarr;</button>
+      </div>
+
+      <div id="pub-gallery-preview-container" class="gallery-grid">
+        <!-- Rendered dynamically or empty state -->
+        <div class="empty-state-box" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon">📷</div>
+          <div class="empty-state-title">Visual Gallery Coming Soon</div>
+          <div class="empty-state-desc">Official photographs of Project Prithvi drives, community collections, and school initiatives will be showcased here.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION: LIVE IMPACT METRICS (Dynamic from DB) -->
+    <!-- ===================================================================== -->
+    <section id="section-impact" class="content-body" style="padding-bottom:60px;">
+      <div style="text-align:center; margin-bottom:32px;">
+        <span class="status-pill in_progress">Measurable Ecological Restoration</span>
+        <h3 style="font-size:1.6rem; font-weight:800; margin-top:6px;">Real-Time Platform Impact</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Live database statistics reflecting verified community waste collections and school initiatives.</p>
+      </div>
+
+      <div class="stats-overview-grid" style="grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));">
+        <div class="stat-card">
+          <div class="stat-icon" style="color:var(--primary-500);">⚖️</div>
+          <div class="stat-value" id="pub-stat-waste">0.0 kg</div>
+          <div class="stat-label">Verified Waste Diverted</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:#3b82f6;">📦</div>
+          <div class="stat-value" id="pub-stat-requests">0</div>
+          <div class="stat-label">Verified Submissions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:#10b981;">👥</div>
+          <div class="stat-value" id="pub-stat-citizens">0</div>
+          <div class="stat-label">Registered Citizens</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:#8b5cf6;">🎓</div>
+          <div class="stat-value" id="pub-stat-students">0</div>
+          <div class="stat-label">Participating Students</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="color:#f59e0b;">🏢</div>
+          <div class="stat-value" id="pub-stat-partners">0</div>
+          <div class="stat-label">Certified Partners</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer style="background:var(--bg-surface); border-top:1px solid var(--border-subtle); padding:40px 24px; text-align:center;">
+      <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:12px;">
+        <span style="font-size:1.4rem;">🌱</span>
+        <span style="font-weight:800; font-size:1.1rem; color:var(--text-main);">PROJECT PRITHVI</span>
+      </div>
+      <p style="color:var(--text-muted); font-size:0.88rem; max-width:550px; margin:0 auto 16px;">
+        PM SHRI Kendriya Vidyalaya Balaghat &bull; Innovating for a Greener Tomorrow.
+      </p>
+      <div style="font-size:0.8rem; color:var(--text-muted);">
+        &copy; 2026 Project Prithvi. All Rights Reserved. Co-founded by Kshitij Pawar &amp; Yash Arjunwar.
+      </div>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1B: DEDICATED PUBLIC GALLERY PAGE -->
+  <!-- ===================================================================== -->
+  <div id="view-gallery" style="display:none; min-height:100vh; background:var(--bg-base);">
+    <header class="topbar" style="position:sticky; top:0; z-index:100; backdrop-filter:blur(12px); background:rgba(15,23,42,0.92); border-bottom:1px solid var(--border-subtle);">
+      <div class="logo-brand" style="cursor:pointer;" onclick="showLandingPage()">
+        <div class="logo-icon-globe">🌱</div>
+        <div class="logo-text">
+          <h1>PROJECT PRITHVI</h1>
+          <span>Public Photograph Gallery</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-secondary" onclick="showLandingPage()">← Return to Home</button>
+        <button class="btn-primary" onclick="openAuthModal('login')">Sign In</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+      </div>
+    </header>
+
+    <div class="content-body" style="max-width:1200px; margin:0 auto; padding-top:40px;">
+      <div style="text-align:center; margin-bottom:28px;">
+        <span class="status-pill accepted">Visual Archive</span>
+        <h2 style="font-size:2.2rem; font-weight:900; margin-top:8px;">Project Prithvi Gallery</h2>
+        <p style="color:var(--text-muted); font-size:0.95rem; max-width:650px; margin:8px auto 0;">
+          Explore verified photographs of school tree plantations, dust suppression, garbage segregation drives, e-waste handling, and community initiatives.
+        </p>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="gallery-filter-bar">
+        <button class="gallery-filter-pill active" onclick="filterGalleryCategory('all', this)">All Photographs</button>
+        <button class="gallery-filter-pill" onclick="filterGalleryCategory('initiatives', this)">Initiatives</button>
+        <button class="gallery-filter-pill" onclick="filterGalleryCategory('school activities', this)">School Activities</button>
+        <button class="gallery-filter-pill" onclick="filterGalleryCategory('community', this)">Community</button>
+        <button class="gallery-filter-pill" onclick="filterGalleryCategory('tech & prototypes', this)">Tech &amp; Prototypes</button>
+        <button class="gallery-filter-pill" onclick="filterGalleryCategory('founders', this)">Founders &amp; Team</button>
+      </div>
+
+      <!-- Gallery Grid Container -->
+      <div id="full-gallery-grid-container" class="gallery-grid">
+        <!-- Rendered dynamically by loadFullGallery() -->
+        <div class="empty-state-box" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon">📷</div>
+          <div class="empty-state-title">No Photographs Published Yet</div>
+          <div class="empty-state-desc">Official activity photographs will appear here once uploaded and published by project administrators.</div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- VIEW 2: AUTHENTICATED APP SHELL -->
@@ -905,43 +1151,196 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- ROLE 6: MASTER ADMIN CONTROL PANEL -->
+        <!-- ROLE 6: MASTER ADMIN CONTROL PANEL & COMPREHENSIVE CMS -->
         <!-- ================================================================= -->
         <section id="panel-admin-panel" class="view-panel" style="display:none;">
           <div class="prithvi-card" style="margin-bottom:24px; border-color:#8b5cf6;">
             <div class="card-header-flex">
               <div>
-                <span class="status-pill accepted">Master Platform Governance</span>
-                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">Platform Admin Master Panel</h2>
-                <p class="card-subtitle">Manage all 5 stakeholder user types, approve pending organisations, and review audit trails</p>
+                <span class="status-pill accepted">Master Governance &amp; CMS</span>
+                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">Platform Admin &amp; CMS Control Center</h2>
+                <p class="card-subtitle">Equal Super Administrator access: Kshitij Pawar &bull; Yash Arjunwar</p>
               </div>
-              <button class="btn-primary" onclick="openBroadcastModal()">📢 Broadcast Announcement</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-primary" onclick="openBroadcastModal()">📢 Broadcast Announcement</button>
+                <button class="btn-secondary" onclick="openAdminAddUserModal()">➕ Add User</button>
+                <button class="btn-secondary" onclick="openAdminAddRecordModal()">➕ Log Record</button>
+              </div>
             </div>
           </div>
 
-          <!-- Admin Tabs -->
+          <!-- Admin Subtabs Navigation Bar -->
           <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px; overflow-x:auto;">
-            <button class="btn-secondary active" id="btn-admin-tab-approvals" onclick="switchAdminSubtab('approvals')">Pending Approvals</button>
-            <button class="btn-secondary" id="btn-admin-tab-users" onclick="switchAdminSubtab('users')">All Users (5 Roles)</button>
-            <button class="btn-secondary" id="btn-admin-tab-links" onclick="switchAdminSubtab('links')">Parent-Student Links</button>
-            <button class="btn-secondary" id="btn-admin-tab-authorities" onclick="switchAdminSubtab('authorities')">Collection Partners</button>
-            <button class="btn-secondary" id="btn-admin-tab-settings" onclick="switchAdminSubtab('settings')">Point &amp; XP Rates</button>
-            <button class="btn-secondary" id="btn-admin-tab-audit" onclick="switchAdminSubtab('audit')">Audit Logs</button>
+            <button class="btn-secondary active" id="btn-admin-tab-overview" onclick="switchAdminSubtab('overview')">📊 Overview</button>
+            <button class="btn-secondary" id="btn-admin-tab-users" onclick="switchAdminSubtab('users')">👥 User Management</button>
+            <button class="btn-secondary" id="btn-admin-tab-records" onclick="switchAdminSubtab('records')">📋 Waste Records</button>
+            <button class="btn-secondary" id="btn-admin-tab-approvals" onclick="switchAdminSubtab('approvals')">⏳ Pending Approvals</button>
+            <button class="btn-secondary" id="btn-admin-tab-activities" onclick="switchAdminSubtab('activities')">🌿 Environmental Initiatives</button>
+            <button class="btn-secondary" id="btn-admin-tab-founders" onclick="switchAdminSubtab('founders')">🎨 Founder Portfolio</button>
+            <button class="btn-secondary" id="btn-admin-tab-gallery" onclick="switchAdminSubtab('gallery')">📷 Gallery CMS</button>
+            <button class="btn-secondary" id="btn-admin-tab-milestones" onclick="switchAdminSubtab('milestones')">📜 Project History</button>
+            <button class="btn-secondary" id="btn-admin-tab-achievements" onclick="switchAdminSubtab('achievements')">🏆 Achievements</button>
+            <button class="btn-secondary" id="btn-admin-tab-cms" onclick="switchAdminSubtab('cms')">📝 Website CMS</button>
+            <button class="btn-secondary" id="btn-admin-tab-settings" onclick="switchAdminSubtab('settings')">⚙️ Settings</button>
+            <button class="btn-secondary" id="btn-admin-tab-audit" onclick="switchAdminSubtab('audit')">📜 Audit Logs</button>
           </div>
 
-          <!-- Subtab: Pending Approvals -->
-          <div id="admin-subtab-approvals" class="prithvi-card">
+          <!-- Subtab 1: Overview & Real-Time Metrics -->
+          <div id="admin-subtab-overview" class="prithvi-card">
+            <h3 class="card-title" style="margin-bottom:16px;">📈 Platform Real-Time Metrics (From Genuine Database Records)</h3>
+            <div class="stats-overview-grid" style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:24px;">
+              <div class="stat-card">
+                <div class="stat-icon" style="color:var(--primary-500);">👥</div>
+                <div class="stat-value" id="admin-metric-users">0</div>
+                <div class="stat-label">Total Users</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="color:#10b981;">⚖️</div>
+                <div class="stat-value" id="admin-metric-waste">0.0 kg</div>
+                <div class="stat-label">Verified Waste Diverted</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="color:#3b82f6;">📦</div>
+                <div class="stat-value" id="admin-metric-requests">0</div>
+                <div class="stat-label">Total Waste Requests</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="color:#f59e0b;">⏳</div>
+                <div class="stat-value" id="admin-metric-pending">0</div>
+                <div class="stat-label">Pending Requests</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="color:#8b5cf6;">🌱</div>
+                <div class="stat-value" id="admin-metric-activities">0</div>
+                <div class="stat-label">Student Initiatives</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="color:#ec4899;">🏢</div>
+                <div class="stat-value" id="admin-metric-authorities">0</div>
+                <div class="stat-label">Certified Partners</div>
+              </div>
+            </div>
+
+            <div class="card-header-flex" style="margin-top:28px;">
+              <h4 style="font-size:1.1rem; font-weight:700;">Recent Governance Actions</h4>
+              <button class="btn-secondary" style="padding:6px 12px; font-size:0.8rem;" onclick="switchAdminSubtab('audit')">View Full Audit Trail</button>
+            </div>
+            <div class="table-responsive" style="margin-top:12px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Administrator</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-overview-audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Users Management (CRUD) -->
+          <div id="admin-subtab-users" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">User Accounts Across All Roles</h3>
+                <p class="card-subtitle">Manage accounts, permitted roles, activation status, and credentials</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-primary" onclick="openAdminAddUserModal()">➕ Add User</button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+              <input type="text" id="admin-search-users" class="form-input" style="flex:1; min-width:200px;" placeholder="Search by name, email, mobile, or city..." oninput="loadAdminUsers()" />
+              <select id="admin-filter-user-role" class="form-select" style="width:200px;" onchange="loadAdminUsers()">
+                <option value="">All Roles</option>
+                <option value="admin">Super Administrator</option>
+                <option value="student">Student</option>
+                <option value="parent">Parent</option>
+                <option value="teacher">Teacher</option>
+                <option value="organisation">Corporation / Organisation</option>
+                <option value="citizen">Local User / Citizen</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Full Name</th>
+                    <th>Email Address</th>
+                    <th>Mobile</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Admin Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 3: Waste Record Management (CRUD) -->
+          <div id="admin-subtab-records" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">Waste Collection &amp; Verification Records</h3>
+                <p class="card-subtitle">Manage household, agricultural, and electronic waste submissions</p>
+              </div>
+              <button class="btn-primary" onclick="openAdminAddRecordModal()">➕ Log Waste Record</button>
+            </div>
+
+            <div style="display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap;">
+              <input type="text" id="admin-search-records" class="form-input" style="flex:1; min-width:200px;" placeholder="Search records by ID, user, waste type, or location..." oninput="loadAdminRecords()" />
+              <select id="admin-filter-record-cat" class="form-select" style="width:200px;" onchange="loadAdminRecords()">
+                <option value="">All Categories</option>
+                <option value="cat-non-agri">Non-Agricultural</option>
+                <option value="cat-agri">Agricultural Residue</option>
+                <option value="cat-ewaste">E-Waste</option>
+              </select>
+              <select id="admin-filter-record-status" class="form-select" style="width:160px;" onchange="loadAdminRecords()">
+                <option value="">All Statuses</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Awaiting Authority Response">Awaiting Authority</option>
+                <option value="Scheduled">Scheduled</option>
+                <option value="Verified">Verified</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Submitter</th>
+                    <th>Category &amp; Waste</th>
+                    <th>Quantity</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-records-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 4: Pending Approvals -->
+          <div id="admin-subtab-approvals" class="prithvi-card" style="display:none;">
             <h3 class="card-title" style="margin-bottom:16px;">⏳ Pending Teacher &amp; Organisation Registrations</h3>
-            <p class="card-subtitle" style="margin-bottom:16px;">Verify legal registration, institutional details, and approve official status</p>
+            <p class="card-subtitle" style="margin-bottom:16px;">Review credentials and approve official management permissions</p>
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>Applicant / Org Name</th>
                     <th>Role &amp; Type</th>
-                    <th>Official Contact</th>
+                    <th>Contact</th>
                     <th>Location</th>
-                    <th>Registration No. / Details</th>
+                    <th>Registration No.</th>
                     <th>Verification Action</th>
                   </tr>
                 </thead>
@@ -950,78 +1349,236 @@
             </div>
           </div>
 
-          <!-- Subtab: Users List with Role Filter -->
-          <div id="admin-subtab-users" class="prithvi-card" style="display:none;">
-            <div class="card-header-flex">
-              <h3 class="card-title">User Accounts Across All 5 Roles</h3>
-              <select id="admin-filter-user-role" class="form-select" onchange="loadAdminUsers()">
-                <option value="">All Roles</option>
-                <option value="student">Student</option>
-                <option value="parent">Parent</option>
-                <option value="teacher">Teacher</option>
-                <option value="organisation">Corporation / Organisation</option>
-                <option value="citizen">Local User / Citizen</option>
-                <option value="admin">Administrator</option>
-              </select>
+          <!-- Subtab 5: Environmental Activities Management -->
+          <div id="admin-subtab-activities" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">School Environmental Challenges &amp; Activities</h3>
+                <p class="card-subtitle">Student tasks covering plantation, dust control, segregation, and smoke prevention</p>
+              </div>
+              <button class="btn-primary" onclick="openAdminAddActivityModal()">➕ Log Activity</button>
             </div>
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Full Name</th>
-                    <th>Email</th>
-                    <th>Mobile</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>XP / Points</th>
-                    <th>Role Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-users-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Subtab: Parent-Student Links -->
-          <div id="admin-subtab-links" class="prithvi-card" style="display:none;">
-            <h3 class="card-title" style="margin-bottom:16px;">👨‍👩‍👧 Verified Parent-Student Links</h3>
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Parent Account</th>
-                    <th>Linked Student</th>
+                    <th>Student Name</th>
                     <th>School</th>
-                    <th>Relationship</th>
-                    <th>Link Status</th>
+                    <th>Task Category</th>
+                    <th>Title</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
-                <tbody id="admin-links-tbody"></tbody>
+                <tbody id="admin-activities-tbody"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Subtab: Authorities -->
-          <div id="admin-subtab-authorities" class="prithvi-card" style="display:none;">
-            <h3 class="card-title" style="margin-bottom:16px;">Registered Collection Authorities</h3>
+          <!-- Subtab 6: Founder Portfolio Management (Section 5 & 6) -->
+          <div id="admin-subtab-founders" class="prithvi-card" style="display:none;">
+            <h3 class="card-title" style="margin-bottom:16px;">🎨 Founder Profiles &amp; Leadership Content</h3>
+            <p class="card-subtitle" style="margin-bottom:20px;">Manage official biographies, roles, designations, and photographs for both founders</p>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:24px;">
+              <!-- FOUNDER 1 FORM: Kshitij Pawar -->
+              <div class="prithvi-card" style="border-color:var(--primary-500);">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+                  <img src="/assets/kshitij-pawar.jpg" id="preview-founder-1-img" style="width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid var(--primary-500);" />
+                  <div>
+                    <h4 style="font-weight:800; font-size:1.15rem;">Kshitij Pawar</h4>
+                    <span class="status-pill in_progress">Founder &bull; Ideation &amp; Research</span>
+                  </div>
+                </div>
+                <form id="form-admin-founder-1" onsubmit="handleAdminFounderSave(event, 'founder-1')">
+                  <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="founder-1-name" class="form-input" value="Kshitij Pawar" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Designation</label>
+                    <input type="text" id="founder-1-designation" class="form-input" value="Founder" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <input type="text" id="founder-1-role" class="form-input" value="Ideation & Research" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Photograph Asset URL</label>
+                    <input type="text" id="founder-1-photo" class="form-input" value="/assets/kshitij-pawar.jpg" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Biography</label>
+                    <textarea id="founder-1-bio" class="form-textarea" rows="4" required>Kshitij Pawar initiated Project Prithvi and developed its foundational idea through environmental research, conceptual planning and identification of environmental challenges.</textarea>
+                  </div>
+                  <button type="submit" class="btn-primary" style="width:100%;">Save Founder 1 Profile</button>
+                </form>
+              </div>
+
+              <!-- FOUNDER 2 FORM: Yash Arjunwar -->
+              <div class="prithvi-card" style="border-color:#3b82f6;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
+                  <img src="/assets/yash-arjunwar.jpg" id="preview-founder-2-img" style="width:64px; height:64px; border-radius:50%; object-fit:cover; border:2px solid #3b82f6;" />
+                  <div>
+                    <h4 style="font-weight:800; font-size:1.15rem;">Yash Arjunwar</h4>
+                    <span class="status-pill accepted">Co-founder &bull; Development &amp; Technology</span>
+                  </div>
+                </div>
+                <form id="form-admin-founder-2" onsubmit="handleAdminFounderSave(event, 'founder-2')">
+                  <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="founder-2-name" class="form-input" value="Yash Arjunwar" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Designation</label>
+                    <input type="text" id="founder-2-designation" class="form-input" value="Co-founder" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <input type="text" id="founder-2-role" class="form-input" value="Development & Technology" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Photograph Asset URL</label>
+                    <input type="text" id="founder-2-photo" class="form-input" value="/assets/yash-arjunwar.jpg" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Biography</label>
+                    <textarea id="founder-2-bio" class="form-textarea" rows="4" required>Yash Arjunwar led the technical development of Project Prithvi, contributing to its coding, website development and digital dashboard implementation.</textarea>
+                  </div>
+                  <button type="submit" class="btn-primary" style="width:100%;">Save Founder 2 Profile</button>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 7: Dedicated Gallery CMS (Section 4) -->
+          <div id="admin-subtab-gallery" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">Dedicated Public Gallery Manager</h3>
+                <p class="card-subtitle">Upload, curate, categorize, and publish high-resolution photographs</p>
+              </div>
+              <button class="btn-primary" onclick="openAdminAddGalleryModal()">➕ Upload / Add Photograph</button>
+            </div>
+
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Organisation Name</th>
-                    <th>Type &amp; Category</th>
-                    <th>Contact Person</th>
-                    <th>Phone / Email</th>
-                    <th>Service PINs</th>
+                    <th>Thumbnail</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Description</th>
                     <th>Status</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
-                <tbody id="admin-authorities-tbody"></tbody>
+                <tbody id="admin-gallery-tbody"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Subtab: Settings -->
+          <!-- Subtab 8: Project History & Milestones (Timeline) -->
+          <div id="admin-subtab-milestones" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">Project History &amp; Milestones Timeline</h3>
+                <p class="card-subtitle">Chronological milestones reflecting breakthroughs and initiatives</p>
+              </div>
+              <button class="btn-primary" onclick="openAdminAddMilestoneModal()">➕ Add Milestone</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Milestone Title</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-milestones-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 9: Achievements & Certifications -->
+          <div id="admin-subtab-achievements" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">Achievements &amp; Official Certifications</h3>
+                <p class="card-subtitle">Manage awards, institutional recognitions, and certificate assets</p>
+              </div>
+              <button class="btn-primary" onclick="openAdminAddAchievementModal()">➕ Add Certificate / Achievement</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Issuing Organisation</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-achievements-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 10: Website Content Management (CMS) -->
+          <div id="admin-subtab-cms" class="prithvi-card" style="display:none;">
+            <h3 class="card-title" style="margin-bottom:16px;">📝 Public Website Content Management (CMS)</h3>
+            <p class="card-subtitle" style="margin-bottom:20px;">Edit homepage text, mission, vision, about us, contact coordinates, and FAQs</p>
+
+            <form id="form-admin-site-content" onsubmit="handleAdminSiteContentSave(event)">
+              <div class="form-grid">
+                <div class="form-group" style="grid-column: 1 / -1;">
+                  <label class="form-label">Homepage Hero Main Title</label>
+                  <input type="text" id="cms-hero-title" class="form-input" required />
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                  <label class="form-label">Homepage Hero Subtitle</label>
+                  <textarea id="cms-hero-subtitle" class="form-textarea" rows="2" required></textarea>
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                  <label class="form-label">About Project Prithvi Description</label>
+                  <textarea id="cms-about-us" class="form-textarea" rows="4" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Mission Statement</label>
+                  <textarea id="cms-mission" class="form-textarea" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Vision Statement</label>
+                  <textarea id="cms-vision" class="form-textarea" rows="3" required></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contact Official Email</label>
+                  <input type="email" id="cms-contact-email" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contact Phone Number</label>
+                  <input type="text" id="cms-contact-phone" class="form-input" required />
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                  <label class="form-label">Official Address</label>
+                  <input type="text" id="cms-contact-address" class="form-input" required />
+                </div>
+              </div>
+              <div style="margin-top:20px;">
+                <button type="submit" class="btn-primary" style="padding:12px 28px;">💾 Save All Website Content</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Subtab 11: Settings -->
           <div id="admin-subtab-settings" class="prithvi-card" style="display:none;">
             <h3 class="card-title" style="margin-bottom:16px;">Adjustable Point Conversion Rules</h3>
             <form id="form-admin-settings" onsubmit="handleAdminSettingsSave(event)">
@@ -1049,7 +1606,7 @@
             </form>
           </div>
 
-          <!-- Subtab: Audit Logs -->
+          <!-- Subtab 12: Audit Logs -->
           <div id="admin-subtab-audit" class="prithvi-card" style="display:none;">
             <h3 class="card-title" style="margin-bottom:16px;">Platform Audit Trail</h3>
             <div class="table-responsive">
@@ -1092,7 +1649,7 @@
       <form id="form-auth-login" onsubmit="handleLoginSubmit(event)">
         <div class="form-group">
           <label class="form-label">Registered Email or Mobile Number</label>
-          <input type="text" id="login-identifier" class="form-input" placeholder="e.g. student@prithvi.org or 9826019901" required />
+          <input type="text" id="login-identifier" class="form-input" placeholder="e.g. yourname@gmail.com or 10-digit mobile" required />
         </div>
 
         <div class="form-group">
@@ -1111,25 +1668,6 @@
         </div>
 
         <button type="submit" class="btn-primary" style="width:100%; padding:12px;">Sign In &rarr; Go to Role Dashboard</button>
-
-        <div style="margin-top:16px; padding:12px; border-radius:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); font-size:0.82rem;">
-          <div style="font-weight:700; color:var(--primary-600); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
-            <span>👑 Official Administrator Accounts:</span>
-          </div>
-          <div style="display:flex; flex-direction:column; gap:6px; color:var(--text-main);">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-              <span><strong>Admin Kshitij:</strong> <code>kshitijtemporary32@gmail.com</code></span>
-              <button type="button" class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="document.getElementById('login-identifier').value='kshitijtemporary32@gmail.com';document.getElementById('login-password').value='Prithvi@2026';">Fill &amp; Test</button>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-              <span><strong>Admin Arjun:</strong> <code>arjunwaryash@gmail.com</code></span>
-              <button type="button" class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="document.getElementById('login-identifier').value='arjunwaryash@gmail.com';document.getElementById('login-password').value='Prithvi@2026';">Fill &amp; Test</button>
-            </div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
-              Password for both admins: <code>Prithvi@2026</code>
-            </div>
-          </div>
-        </div>
       </form>
 
       <!-- REGISTRATION STEP 1: ROLE SELECTION -->
@@ -1499,16 +2037,16 @@
         </div>
         <div class="cert-signatures">
           <div class="cert-sig-block">
-            <div class="cert-sig-line">Sunita Deshmukh</div>
-            <div class="cert-sig-role">Teacher Coordinator</div>
+            <div class="cert-sig-line">Environmental Coordinator</div>
+            <div class="cert-sig-role">Teacher Supervision</div>
           </div>
           <div class="cert-sig-block">
             <div style="font-size:2rem; margin-bottom:-8px;">🎖️</div>
             <div class="cert-sig-role" style="font-weight:bold; color:#065f46;">SEAL OF EXCELLENCE</div>
           </div>
           <div class="cert-sig-block">
-            <div class="cert-sig-line">Dr. Vikram Seth</div>
-            <div class="cert-sig-role">Director, Project Prithvi</div>
+            <div class="cert-sig-line">Kshitij Pawar &bull; Yash Arjunwar</div>
+            <div class="cert-sig-role">Founders, Project Prithvi</div>
           </div>
         </div>
       </div>
@@ -1575,6 +2113,311 @@
         <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
           <button type="button" class="btn-secondary" onclick="closeEvaluateModal()">Cancel</button>
           <button type="submit" class="btn-primary">Submit Evaluation (Max 100) 📋</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: MANDATORY FIRST-LOGIN PASSWORD CHANGE -->
+  <!-- ===================================================================== -->
+  <div id="modal-force-password-change" class="modal-overlay" style="z-index:99999;">
+    <div class="modal-box" style="max-width:520px; border:2px solid var(--primary-500);">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div style="font-size:3rem; margin-bottom:8px;">🔒</div>
+        <h3 style="font-size:1.4rem; font-weight:800; color:var(--text-main);">Mandatory Password Update</h3>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-top:4px;">
+          For security compliance, you must replace your temporary administrator password before accessing the control center.
+        </p>
+      </div>
+
+      <form id="form-force-password-change" onsubmit="handleForcePasswordChange(event)">
+        <div class="form-group">
+          <label class="form-label">Current Temporary Password</label>
+          <input type="password" id="force-current-password" class="form-input" placeholder="Enter current temporary password" required />
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">
+            <span>New Secure Password</span>
+            <span style="font-size:0.75rem; color:var(--primary-500); cursor:pointer;" onclick="togglePasswordVisibility('force-new-password')">Show/Hide</span>
+          </div>
+          <input type="password" id="force-new-password" class="form-input" placeholder="Minimum 8 characters" minlength="8" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" id="force-confirm-password" class="form-input" placeholder="Re-enter new password" minlength="8" required />
+        </div>
+
+        <div style="margin-top:24px;">
+          <button type="submit" class="btn-primary" style="width:100%; padding:14px; font-size:1rem;">
+            🔐 Update Password &amp; Enter Dashboard
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: LIGHTBOX FULL-SIZE IMAGE PREVIEW -->
+  <!-- ===================================================================== -->
+  <div id="modal-lightbox" class="lightbox-modal">
+    <div class="lightbox-container">
+      <button class="lightbox-close-btn" onclick="closeLightbox()">✕</button>
+      <div class="lightbox-image-wrap">
+        <img id="lightbox-img" src="" alt="Full-size photograph" class="lightbox-image" />
+      </div>
+      <div class="lightbox-details">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="status-pill accepted" id="lightbox-cat-badge">Category</span>
+          <span style="font-size:0.8rem; color:var(--text-muted);" id="lightbox-date"></span>
+        </div>
+        <h3 id="lightbox-title" style="font-size:1.3rem; font-weight:800; color:var(--text-main); margin-bottom:6px;"></h3>
+        <p id="lightbox-desc" style="font-size:0.92rem; color:var(--text-muted); line-height:1.6;"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CMS MODALS: USER MANAGEMENT -->
+  <!-- ===================================================================== -->
+  <div id="modal-admin-user" class="modal-overlay">
+    <div class="modal-box" style="max-width:600px;">
+      <button class="modal-close-btn" onclick="closeAdminUserModal()">✕</button>
+      <h3 id="admin-user-modal-title" style="font-size:1.3rem; font-weight:800; margin-bottom:16px;">Add New User</h3>
+      <form id="form-admin-user" onsubmit="handleAdminUserSubmit(event)">
+        <input type="hidden" id="admin-user-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" id="admin-user-name" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" id="admin-user-email" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number *</label>
+            <input type="text" id="admin-user-mobile" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">User Role *</label>
+            <select id="admin-user-role" class="form-select" required>
+              <option value="citizen">Citizen / Local User</option>
+              <option value="student">Student</option>
+              <option value="parent">Parent</option>
+              <option value="teacher">Teacher</option>
+              <option value="organisation">Corporation / Organisation</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Account Status</label>
+            <select id="admin-user-status" class="form-select">
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="pending_approval">Pending Approval</option>
+            </select>
+          </div>
+          <div class="form-group" id="admin-user-pass-group">
+            <label class="form-label">Initial Password / Reset</label>
+            <input type="password" id="admin-user-password" class="form-input" placeholder="Min 8 characters" />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Address / Institution</label>
+            <input type="text" id="admin-user-address" class="form-input" />
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeAdminUserModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save User Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CMS MODALS: WASTE RECORD MANAGEMENT -->
+  <!-- ===================================================================== -->
+  <div id="modal-admin-record" class="modal-overlay">
+    <div class="modal-box" style="max-width:600px;">
+      <button class="modal-close-btn" onclick="closeAdminRecordModal()">✕</button>
+      <h3 id="admin-record-modal-title" style="font-size:1.3rem; font-weight:800; margin-bottom:16px;">Log Waste Collection Record</h3>
+      <form id="form-admin-record" onsubmit="handleAdminRecordSubmit(event)">
+        <input type="hidden" id="admin-record-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Submitter / Citizen Name *</label>
+            <input type="text" id="admin-record-user" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Waste Category *</label>
+            <select id="admin-record-category" class="form-select" required>
+              <option value="cat-non-agri">Non-Agricultural Waste</option>
+              <option value="cat-agri">Agricultural Residue</option>
+              <option value="cat-ewaste">E-Waste</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Specific Waste Type *</label>
+            <input type="text" id="admin-record-waste-type" class="form-input" placeholder="e.g. Segregated Plastics" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quantity *</label>
+            <input type="number" step="0.1" id="admin-record-qty" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Unit</label>
+            <select id="admin-record-unit" class="form-select">
+              <option value="kg">kg</option>
+              <option value="pieces">pieces</option>
+              <option value="tonnes">tonnes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select id="admin-record-status" class="form-select">
+              <option value="Verified">Verified</option>
+              <option value="Scheduled">Scheduled</option>
+              <option value="Submitted">Submitted</option>
+            </select>
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Collection Location</label>
+            <input type="text" id="admin-record-address" class="form-input" value="Balaghat" />
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeAdminRecordModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save Waste Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CMS MODALS: GALLERY MANAGEMENT -->
+  <!-- ===================================================================== -->
+  <div id="modal-admin-gallery" class="modal-overlay">
+    <div class="modal-box" style="max-width:600px;">
+      <button class="modal-close-btn" onclick="closeAdminGalleryModal()">✕</button>
+      <h3 id="admin-gallery-modal-title" style="font-size:1.3rem; font-weight:800; margin-bottom:16px;">Add Photograph to Public Gallery</h3>
+      <form id="form-admin-gallery" onsubmit="handleAdminGallerySubmit(event)">
+        <input type="hidden" id="admin-gallery-id" />
+        <div class="form-group">
+          <label class="form-label">Photograph Title *</label>
+          <input type="text" id="admin-gallery-title" class="form-input" placeholder="e.g. Vidyalaya Tree Plantation Week 1" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category *</label>
+          <select id="admin-gallery-category" class="form-select" required>
+            <option value="Initiatives">Initiatives</option>
+            <option value="School Activities">School Activities</option>
+            <option value="Community">Community</option>
+            <option value="Tech & Prototypes">Tech &amp; Prototypes</option>
+            <option value="Founders">Founders &amp; Team</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Image File Upload or Direct Asset URL *</label>
+          <input type="file" id="admin-gallery-file" class="form-input" accept="image/*" onchange="handleFileUpload(event, 'admin-gallery-url', 'gallery')" />
+          <input type="text" id="admin-gallery-url" class="form-input" placeholder="Or enter URL: /assets/sample-school-plant.jpg" style="margin-top:6px;" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description / Caption</label>
+          <textarea id="admin-gallery-desc" class="form-textarea" rows="3" placeholder="Context, location, participants..."></textarea>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="admin-gallery-published" checked />
+          <label for="admin-gallery-published" style="cursor:pointer; font-size:0.9rem;">Publish to Public Gallery</label>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeAdminGalleryModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save to Gallery</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CMS MODALS: MILESTONES (PROJECT HISTORY) -->
+  <!-- ===================================================================== -->
+  <div id="modal-admin-milestone" class="modal-overlay">
+    <div class="modal-box" style="max-width:580px;">
+      <button class="modal-close-btn" onclick="closeAdminMilestoneModal()">✕</button>
+      <h3 id="admin-milestone-modal-title" style="font-size:1.3rem; font-weight:800; margin-bottom:16px;">Add Project History Milestone</h3>
+      <form id="form-admin-milestone" onsubmit="handleAdminMilestoneSubmit(event)">
+        <input type="hidden" id="admin-milestone-id" />
+        <div class="form-group">
+          <label class="form-label">Milestone Title *</label>
+          <input type="text" id="admin-milestone-title" class="form-input" placeholder="e.g. Initial Research & Conceptual Model" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Milestone Date *</label>
+          <input type="date" id="admin-milestone-date" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description *</label>
+          <textarea id="admin-milestone-desc" class="form-textarea" rows="4" placeholder="Milestone significance, actions completed, outcomes..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Optional Photo Attachment</label>
+          <input type="text" id="admin-milestone-photo" class="form-input" placeholder="URL or leave blank" />
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="admin-milestone-published" checked />
+          <label for="admin-milestone-published" style="cursor:pointer; font-size:0.9rem;">Publish on Public Timeline</label>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeAdminMilestoneModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save Milestone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CMS MODALS: ACHIEVEMENTS & CERTIFICATIONS -->
+  <!-- ===================================================================== -->
+  <div id="modal-admin-achievement" class="modal-overlay">
+    <div class="modal-box" style="max-width:600px;">
+      <button class="modal-close-btn" onclick="closeAdminAchievementModal()">✕</button>
+      <h3 id="admin-achievement-modal-title" style="font-size:1.3rem; font-weight:800; margin-bottom:16px;">Add Achievement or Certification</h3>
+      <form id="form-admin-achievement" onsubmit="handleAdminAchievementSubmit(event)">
+        <input type="hidden" id="admin-achievement-id" />
+        <div class="form-group">
+          <label class="form-label">Title / Award Name *</label>
+          <input type="text" id="admin-achievement-title" class="form-input" placeholder="e.g. National Youth Environmental Innovation Certificate" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Issuing Organisation *</label>
+          <input type="text" id="admin-achievement-issuer" class="form-input" placeholder="e.g. Kendriya Vidyalaya Sangathan / Ministry of Environment" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date Awarded *</label>
+          <input type="date" id="admin-achievement-date" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <input type="text" id="admin-achievement-category" class="form-input" value="Environmental Innovation" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Certificate Document / Image Upload</label>
+          <input type="file" id="admin-achievement-file" class="form-input" accept="image/*,application/pdf" onchange="handleFileUpload(event, 'admin-achievement-url', 'certificates')" />
+          <input type="text" id="admin-achievement-url" class="form-input" placeholder="Or enter URL / file path" style="margin-top:6px;" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description / Remarks</label>
+          <textarea id="admin-achievement-desc" class="form-textarea" rows="3" placeholder="Scope, evaluation criteria, and significance..."></textarea>
+        </div>
+        <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="admin-achievement-published" checked />
+          <label for="admin-achievement-published" style="cursor:pointer; font-size:0.9rem;">Publish on Public Portfolio</label>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeAdminAchievementModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Save Achievement</button>
         </div>
       </form>
     </div>
