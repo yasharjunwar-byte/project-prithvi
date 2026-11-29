@@ -67,6 +67,30 @@ function showToast(message, type = 'info') {
   }, 4500);
 }
 
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatRoleName(role) {
+  const map = {
+    all: 'All Roles (Community)',
+    admin: 'Administrator',
+    student: 'Student',
+    teacher: 'Teacher / Educator',
+    parent: 'Parent / Guardian',
+    corporation: 'Collection Partner',
+    user: 'Citizen',
+    local_user: 'Citizen'
+  };
+  return map[role] || role;
+}
+
 // ============================================================================
 // INITIALIZATION & AUTH STATE
 // ============================================================================
@@ -1618,7 +1642,7 @@ function closeCertificateModal() {
 // ============================================================================
 
 function switchAdminSubtab(subtab) {
-  const tabs = ['overview', 'users', 'records', 'approvals', 'activities', 'founders', 'gallery', 'milestones', 'achievements', 'cms', 'settings', 'audit'];
+  const tabs = ['overview', 'announcements', 'users', 'records', 'approvals', 'activities', 'founders', 'gallery', 'milestones', 'achievements', 'cms', 'settings', 'audit'];
   tabs.forEach(k => {
     const tabEl = document.getElementById(`admin-subtab-${k}`);
     const btnEl = document.getElementById(`btn-admin-tab-${k}`);
@@ -1630,6 +1654,7 @@ function switchAdminSubtab(subtab) {
   });
 
   if (subtab === 'overview') loadAdminOverview();
+  else if (subtab === 'announcements') loadAdminAnnouncements();
   else if (subtab === 'users') loadAdminUsers();
   else if (subtab === 'records') loadAdminRecords();
   else if (subtab === 'approvals') loadAdminApprovals();
@@ -1641,6 +1666,55 @@ function switchAdminSubtab(subtab) {
   else if (subtab === 'cms') loadAdminSiteContent();
   else if (subtab === 'settings') loadAdminSettings();
   else if (subtab === 'audit') loadAdminAudit();
+}
+
+// Announcements Management (Admin Only)
+async function loadAdminAnnouncements() {
+  try {
+    const res = await api('/api/admin/announcements');
+    const announcements = res.announcements || [];
+    const tbody = document.getElementById('admin-announcements-tbody');
+    const countBadge = document.getElementById('admin-announcements-count');
+    if (countBadge) countBadge.textContent = announcements.length;
+    if (!tbody) return;
+
+    if (announcements.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No announcements broadcasted yet. Click "📢 + New Broadcast" above to publish one.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = announcements.map(a => `
+      <tr>
+        <td><strong>${a.title}</strong></td>
+        <td><small>${a.date || (a.created_at ? new Date(a.created_at).toLocaleDateString() : 'Recent')}</small></td>
+        <td><span class="status-pill ${a.target_role === 'all' ? 'accepted' : 'scheduled'}">${formatRoleName(a.target_role || 'all')}</span></td>
+        <td style="max-width:320px; font-size:0.85rem; color:var(--text-subtle);">${escapeHtml(a.message || a.body || '')}</td>
+        <td><small>${a.created_by || 'Admin'}</small></td>
+        <td>
+          <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.8rem; padding:4px 10px;" onclick="adminDeleteAnnouncement('${a.id}', '${(a.title || '').replace(/'/g, "\\'")}')">
+            🗑️ Delete
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast('Failed to load announcements: ' + err.message, 'error');
+  }
+}
+
+async function adminDeleteAnnouncement(id, title) {
+  if (!confirm(`Are you sure you want to permanently delete the announcement "${title}"?\n\nThis will remove it from all stakeholder dashboards and clear its notifications.`)) {
+    return;
+  }
+  try {
+    const res = await api(`/api/admin/announcements/${id}`, { method: 'DELETE' });
+    showToast(res.message || 'Announcement deleted successfully.', 'success');
+    loadAdminAnnouncements();
+    if (typeof loadNotifications === 'function') loadNotifications();
+    if (typeof loadParentDashboard === 'function' && STATE.activeTab === 'parent-dash') loadParentDashboard();
+  } catch (err) {
+    showToast(err.message || 'Failed to delete announcement.', 'error');
+  }
 }
 
 async function loadAdminData() {
@@ -3180,10 +3254,17 @@ async function loadParentDashboard() {
         { title: 'Parent-Teacher Eco Meet Scheduled', message: 'Join us on Saturday at 11 AM to review Team standings and the Vidyalaya eco championship.', created_at: new Date().toISOString() }
       ];
       notifContainer.innerHTML = items.map(n => `
-        <div style="padding:12px; background:var(--bg-surface-elevated); border-left:4px solid var(--primary-500); border-radius:var(--radius-sm); margin-bottom:8px;">
-          <div style="font-weight:700; font-size:0.9rem;">${n.title}</div>
-          <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${n.message}</div>
-          <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">${new Date(n.created_at).toLocaleDateString()}</div>
+        <div style="padding:12px; background:var(--bg-surface-elevated); border-left:4px solid var(--primary-500); border-radius:var(--radius-sm); margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:0.9rem;">${n.title}</div>
+            <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${n.message || n.body || ''}</div>
+            <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">${n.created_at ? new Date(n.created_at).toLocaleDateString() : (n.date || 'Recent')}</div>
+          </div>
+          ${STATE.user && STATE.user.role === 'admin' && n.id ? `
+            <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.75rem; padding:4px 8px; white-space:nowrap;" onclick="adminDeleteAnnouncement('${n.id}', '${(n.title||'').replace(/'/g, "\\'")}')">
+              🗑️ Delete
+            </button>
+          ` : ''}
         </div>
       `).join('');
     }

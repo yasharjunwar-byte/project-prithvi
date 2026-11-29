@@ -192,6 +192,27 @@
   "prizes": [],
   "notifications": [
     {
+      "id": "notif-bcd84289",
+      "user_id": "usr-admin-yash",
+      "title": "Official Platform Announcement",
+      "message": "miya khalifa xxx",
+      "type": "announcement",
+      "related_id": "ann-1795983929417",
+      "read": false,
+      "created_at": "2026-11-29T20:25:29.420Z"
+    },
+    {
+      "id": "notif-4e3e8db6",
+      "user_id": "usr-admin-kshitij",
+      "title": "Official Platform Announcement",
+      "message": "miya khalifa xxx",
+      "type": "announcement",
+      "related_id": "ann-1795983929417",
+      "read": true,
+      "created_at": "2026-11-29T20:25:29.419Z",
+      "updated_at": "2026-11-29T20:25:43.925Z"
+    },
+    {
       "id": "notif-f2ffa9fa",
       "user_id": "usr-admin-yash",
       "title": "Community Cleanliness Initiative",
@@ -208,8 +229,9 @@
       "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
       "type": "announcement",
       "related_id": "ann-1795983786977",
-      "read": false,
-      "created_at": "2026-11-29T20:23:06.979Z"
+      "read": true,
+      "created_at": "2026-11-29T20:23:06.979Z",
+      "updated_at": "2026-11-29T20:25:43.926Z"
     },
     {
       "id": "notif-f97fb9d7",
@@ -223,6 +245,33 @@
     }
   ],
   "audit_logs": [
+    {
+      "id": "aud-ed1e92b2",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "DELETE_ANNOUNCEMENT",
+      "details": "Deleted announcement: Temporary Test Announcement",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:29:32.660Z"
+    },
+    {
+      "id": "aud-9340b0ab",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "ANNOUNCEMENT_BROADCAST",
+      "details": "Broadcasted announcement \"Temporary Test Announcement\" to all",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:29:32.647Z"
+    },
+    {
+      "id": "aud-bf490877",
+      "actor_id": "usr-admin-yash",
+      "actor_name": "Yash Arjunwar",
+      "action": "ANNOUNCEMENT_BROADCAST",
+      "details": "Broadcasted announcement \"Official Platform Announcement\" to all",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:25:29.421Z"
+    },
     {
       "id": "aud-e7242b83",
       "actor_id": "usr-admin-kshitij",
@@ -496,6 +545,16 @@
   "student_activities": [],
   "parent_student_links": [],
   "announcements": [
+    {
+      "id": "ann-1795983929417",
+      "title": "Official Platform Announcement",
+      "body": "miya khalifa xxx",
+      "message": "miya khalifa xxx",
+      "date": "2026-11-29",
+      "target_role": "all",
+      "created_by": "Yash Arjunwar",
+      "created_at": "2026-11-29T20:25:29.417Z"
+    },
     {
       "id": "ann-1795983786977",
       "title": "Community Cleanliness Initiative",

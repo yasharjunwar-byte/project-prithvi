@@ -1172,6 +1172,7 @@
           <!-- Admin Subtabs Navigation Bar -->
           <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px; overflow-x:auto;">
             <button class="btn-secondary active" id="btn-admin-tab-overview" onclick="switchAdminSubtab('overview')">📊 Overview</button>
+            <button class="btn-secondary" id="btn-admin-tab-announcements" onclick="switchAdminSubtab('announcements')">📢 Announcements</button>
             <button class="btn-secondary" id="btn-admin-tab-users" onclick="switchAdminSubtab('users')">👥 User Management</button>
             <button class="btn-secondary" id="btn-admin-tab-records" onclick="switchAdminSubtab('records')">📋 Waste Records</button>
             <button class="btn-secondary" id="btn-admin-tab-approvals" onclick="switchAdminSubtab('approvals')">⏳ Pending Approvals</button>
@@ -1183,6 +1184,34 @@
             <button class="btn-secondary" id="btn-admin-tab-cms" onclick="switchAdminSubtab('cms')">📝 Website CMS</button>
             <button class="btn-secondary" id="btn-admin-tab-settings" onclick="switchAdminSubtab('settings')">⚙️ Settings</button>
             <button class="btn-secondary" id="btn-admin-tab-audit" onclick="switchAdminSubtab('audit')">📜 Audit Logs</button>
+          </div>
+
+          <!-- Subtab: Announcements Management (Admin Only) -->
+          <div id="admin-subtab-announcements" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title" style="margin:0;">📢 Platform Announcements Management</h3>
+                <p class="card-subtitle" style="margin:2px 0 0 0;">Manage platform bulletins &amp; official broadcasts (<span id="admin-announcements-count">0</span> announcements)</p>
+              </div>
+              <button class="btn-primary" onclick="openBroadcastModal()">📢 + New Broadcast</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Date</th>
+                    <th>Target Audience</th>
+                    <th>Message</th>
+                    <th>Publisher</th>
+                    <th>Actions (Admin Only)</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-announcements-tbody">
+                  <tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">Loading announcements...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <!-- Subtab 1: Overview & Real-Time Metrics -->

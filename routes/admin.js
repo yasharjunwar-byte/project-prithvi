@@ -708,6 +708,11 @@ router.delete('/announcements/:id', (req, res) => {
     return res.status(404).json({ success: false, message: 'Announcement not found.' });
   }
   db.delete('announcements', req.params.id);
+
+  // Clean up notifications linked to this announcement
+  const linkedNotifs = db.filter('notifications', n => n.related_id === req.params.id);
+  linkedNotifs.forEach(n => db.delete('notifications', n.id));
+
   db.audit(req.user.id, req.user.full_name || 'Admin', 'DELETE_ANNOUNCEMENT', `Deleted announcement: ${item.title}`);
   return res.json({ success: true, message: 'Announcement deleted successfully.' });
 });
