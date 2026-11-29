@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Prithvi — Multi-Role Pollution Control &amp; Waste Management Ecosystem</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- QUICK DEMO SWITCHER BAR (All 5 Roles + Master Admin) -->
+  <div class="demo-banner">
+    <div class="demo-banner-title">
+      <span>🌍 PROJECT PRITHVI</span>
+      <span style="opacity:0.8; font-weight:normal;">| Multi-Role Quick Switch:</span>
+    </div>
+    <div class="demo-pills">
+      <button class="demo-pill-btn" style="background:linear-gradient(135deg,#059669,#10b981); color:#fff; font-weight:700;" onclick="demoLogin('kshitijtemporary32@gmail.com')">👑 Admin Kshitij</button>
+      <button class="demo-pill-btn" style="background:linear-gradient(135deg,#7c3aed,#8b5cf6); color:#fff; font-weight:700;" onclick="demoLogin('arjunwaryash@gmail.com')">👑 Admin Arjun</button>
+      <button class="demo-pill-btn" onclick="demoLogin('student@prithvi.org')">🎓 Student (Kabir)</button>
+      <button class="demo-pill-btn" onclick="demoLogin('parent@prithvi.org')">👨‍👩‍👧 Parent (Deepak)</button>
+      <button class="demo-pill-btn" onclick="demoLogin('school@prithvi.org')">🏫 Teacher (Sunita)</button>
+      <button class="demo-pill-btn" onclick="demoLogin('authority@prithvi.org')">🏢 Organisation (IMC)</button>
+      <button class="demo-pill-btn" onclick="demoLogin('gaushala@prithvi.org')">🐄 Gaushala (Gopal)</button>
+      <button class="demo-pill-btn" onclick="demoLogin('citizen@prithvi.org')">👤 Local User (Aarav)</button>
+      <button class="demo-pill-btn" onclick="showLandingPage()" style="background:rgba(255,255,255,0.25);">🏠 Landing Page</button>
+    </div>
+  </div>
+
+  <!-- VIEW 1: PUBLIC LANDING PAGE -->
+  <div id="view-landing">
+    <!-- Landing Header -->
+    <header class="topbar" style="position:relative;">
+      <div class="logo-brand">
+        <div class="logo-icon-globe">🌱</div>
+        <div class="logo-text">
+          <h1>PROJECT PRITHVI</h1>
+          <span>Unified Environmental Technology Ecosystem</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn-secondary" onclick="openAuthModal('login')">Sign In</button>
+        <button class="btn-primary" onclick="openAuthModal('register')">Register / Sign Up</button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+      </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="landing-hero">
+      <div class="hero-pill">🌿 Digital Environmental Action &bull; 5 Dedicated Stakeholder Roles</div>
+      <h1 class="landing-title">
+        Unified Pollution Control &amp; <br />
+        <span class="gradient-text">Smart Waste Management</span>
+      </h1>
+      <p class="landing-subtitle">
+        Connecting Students, Parents, School Teachers, Municipal Corporations &amp; Gaushalas, and Citizens into one high-impact digital sustainability ecosystem.
+      </p>
+      <div class="hero-actions">
+        <button class="btn-primary" style="padding:14px 28px; font-size:1rem;" onclick="openAuthModal('register')">
+          🚀 Choose Your Role to Join
+        </button>
+        <button class="btn-secondary" style="padding:14px 24px; font-size:1rem;" onclick="openAuthModal('login')">
+          🔑 Account Login
+        </button>
+        <button class="btn-secondary" style="padding:14px 24px; font-size:1rem;" onclick="demoLogin('student@prithvi.org')">
+          ⚡ Try Student Demo
+        </button>
+      </div>
+
+      <!-- 5 Role Showcase Cards on Landing -->
+      <div style="margin: 48px 0 20px;">
+        <h2 style="font-size:1.6rem; font-weight:800; margin-bottom:6px;">Choose How You Want to Participate</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem;">Tailored dashboards, permissions, and toolkits for every environmental stakeholder</p>
+      </div>
+
+      <div class="role-cards-grid">
+        <div class="role-card-item" onclick="openRegisterWithRole('student')">
+          <div class="role-card-icon">🎓</div>
+          <div class="role-card-title">STUDENT</div>
+          <div class="role-card-desc">
+            Participate in school pollution-control challenges, complete assigned environmental tasks, log before/after photos, and earn badges.
+          </div>
+          <button class="role-card-btn">Join as Student →</button>
+        </div>
+
+        <div class="role-card-item" onclick="openRegisterWithRole('parent')">
+          <div class="role-card-icon">👨‍👩‍👧</div>
+          <div class="role-card-title">PARENT</div>
+          <div class="role-card-desc">
+            Support school environmental initiatives, monitor your children's participation and verify activities, and track team achievements.
+          </div>
+          <button class="role-card-btn">Join as Parent →</button>
+        </div>
+
+        <div class="role-card-item" onclick="openRegisterWithRole('teacher')">
+          <div class="role-card-icon">🏫</div>
+          <div class="role-card-title">TEACHER</div>
+          <div class="role-card-desc">
+            Manage Vidyalaya challenges, supervise student teams, evaluate activities across 5 criteria, and monitor campus environmental improvements.
+          </div>
+          <button class="role-card-btn">Join as Teacher →</button>
+        </div>
+
+        <div class="role-card-item" onclick="openRegisterWithRole('organisation')">
+          <div class="role-card-icon">🏢</div>
+          <div class="role-card-title">CORPORATION / ORG</div>
+          <div class="role-card-desc">
+            Manage municipal waste requests, Gaushala organic composting, agricultural residue pickup, and authorized e-waste recovery operations.
+          </div>
+          <button class="role-card-btn">Register Organisation →</button>
+        </div>
+
+        <div class="role-card-item" onclick="openRegisterWithRole('citizen')">
+          <div class="role-card-icon">👤</div>
+          <div class="role-card-title">LOCAL USER</div>
+          <div class="role-card-desc">
+            Submit household, agricultural, and electronic waste for certified collection, track pickups, and earn redeemable Reward Points and XP.
+          </div>
+          <button class="role-card-btn">Join as Citizen →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Waste Streams & School Challenge Highlights -->
+    <section class="content-body" style="padding-top:0;">
+      <div class="category-card-group">
+        <div class="category-select-card" style="cursor:default;">
+          <div class="cat-badge">10 Pts / kg</div>
+          <div class="cat-icon-lg">♻️</div>
+          <div class="cat-title">Non-Agricultural Waste</div>
+          <div class="cat-desc">Household recyclables, plastics, cardboard, glass, scrap metals &bull; Routed to Municipal Corporations.</div>
+        </div>
+        <div class="category-select-card" style="cursor:default;">
+          <div class="cat-badge">8 Pts / kg</div>
+          <div class="cat-icon-lg">🌾</div>
+          <div class="cat-title">Agricultural &amp; Gaushala Bio-Waste</div>
+          <div class="cat-desc">Crop stubble/parali, cattle feedstocks, farm green waste &bull; Routed to Gaushalas &amp; Bio-Energy plants.</div>
+        </div>
+        <div class="category-select-card" style="cursor:default;">
+          <div class="cat-badge">50 Pts / kg</div>
+          <div class="cat-icon-lg">🔋</div>
+          <div class="cat-title">E-Waste</div>
+          <div class="cat-desc">Electronics, swollen batteries, circuit boards &bull; Routed to CPCB Authorised Recyclers.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW 2: AUTHENTICATED APP SHELL -->
+  <div id="view-app" class="app-container" style="display:none;">
+    
+    <!-- SIDEBAR (Dnamically rendered per role) -->
+    <aside class="sidebar" id="app-sidebar">
+      <div class="sidebar-header">
+        <div class="logo-brand">
+          <div class="logo-icon-globe">🌱</div>
+          <div class="logo-text">
+            <h1>PROJECT PRITHVI</h1>
+            <span id="sidebar-role-badge">PORTAL</span>
+          </div>
+        </div>
+        <button class="btn-mobile-toggle" onclick="toggleSidebar()">✕</button>
+      </div>
+
+      <!-- DYNAMIC ROLE-BASED NAVIGATION MENUS -->
+      <nav class="sidebar-menu" id="sidebar-dynamic-nav">
+        <!-- Rendered dynamically by renderRoleSidebar() in app.js -->
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-mini-card">
+          <div class="user-avatar-circle" id="sidebar-user-avatar">U</div>
+          <div class="user-mini-info">
+            <div class="user-mini-name" id="sidebar-user-name">User Name</div>
+            <div class="user-mini-role" id="sidebar-user-role">Role</div>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme" style="width:32px; height:32px;">🌓</button>
+      </div>
+    </aside>
+
+    <!-- MAIN BODY -->
+    <main class="main-content">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn-mobile-toggle" onclick="toggleSidebar()">☰</button>
+          <div class="page-title">
+            <h2 id="topbar-title">Dashboard</h2>
+            <p id="topbar-subtitle">Environmental management and participation</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Reward Points Pill -->
+          <div class="stat-pill" id="topbar-pill-points" title="Redeemable Reward Points">
+            <span class="stat-pill-icon">💰</span>
+            <span id="topbar-reward-points">0</span>
+            <span style="font-size:0.75rem; color:var(--text-muted);">Points</span>
+          </div>
+
+          <!-- XP Level Pill -->
+          <div class="stat-pill hide-mobile" id="topbar-pill-xp" title="Experience Points & Authenticity Level">
+            <span class="stat-pill-icon">⭐</span>
+            <div class="xp-progress-mini">
+              <div style="display:flex; justify-content:space-between; font-size:0.72rem;">
+                <span id="topbar-xp-val">0 XP</span>
+                <span id="topbar-xp-badge" style="color:var(--primary-500); font-weight:700;">New</span>
+              </div>
+              <div class="xp-progress-bar-bg">
+                <div class="xp-progress-bar-fill" id="topbar-xp-fill" style="width:20%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notifications -->
+          <div style="position:relative;">
+            <button class="icon-btn" onclick="toggleNotificationsDropdown()" title="Notifications">
+              🔔
+              <span class="notif-badge-dot" id="notif-badge" style="display:none;"></span>
+            </button>
+            <div id="notif-dropdown" class="prithvi-card" style="display:none; position:absolute; right:0; top:48px; width:340px; z-index:150; max-height:420px; overflow-y:auto; padding:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+                <strong style="font-size:0.9rem;">Notifications</strong>
+                <button onclick="markAllNotifsRead()" style="font-size:0.75rem; color:var(--primary-500);">Mark all read</button>
+              </div>
+              <div id="notif-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+          </div>
+
+          <button class="icon-btn" onclick="toggleTheme()" title="Toggle Dark/Light">🌓</button>
+        </div>
+      </header>
+
+      <!-- CONTENT BODY PANELS -->
+      <div class="content-body">
+
+        <!-- ================================================================= -->
+        <!-- ROLE 1: STUDENT DASHBOARD -->
+        <!-- ================================================================= -->
+        <section id="panel-student-dash" class="view-panel" style="display:none;">
+          <!-- Student Welcome Banner -->
+          <div class="prithvi-card" style="margin-bottom:24px; background:linear-gradient(135deg, rgba(16,185,129,0.18), rgba(99,102,241,0.18)); border-color:#10b981;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+              <div>
+                <span class="status-pill verified">🎓 Vidyalaya Student Cadet</span>
+                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">
+                  Namaste, <span id="stu-name">Student</span>! 🌿
+                </h2>
+                <p style="color:var(--text-muted); font-size:0.9rem;">
+                  <span id="stu-school">Kendriya Vidyalaya</span> &bull; <span id="stu-class">Class 10A</span> &bull; Roll: <span id="stu-roll">102</span>
+                </p>
+              </div>
+              <button class="btn-primary" onclick="openStudentActivityModal()">+ Submit Weekly Environmental Task</button>
+            </div>
+          </div>
+
+          <!-- Student Metric Cards -->
+          <div class="stats-grid-4">
+            <div class="metric-card">
+              <div class="metric-icon-box green">🛡️</div>
+              <div class="metric-content">
+                <div class="metric-label">Assigned Team</div>
+                <div style="font-weight:800; font-size:1.1rem; color:var(--text-main);" id="stu-team-name">TEAM A – GREEN GUARDIANS</div>
+                <div class="metric-trend" id="stu-team-leader">Leader: Ananya Sharma</div>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon-box amber">📋</div>
+              <div class="metric-content">
+                <div class="metric-label">This Week's Mission</div>
+                <div style="font-weight:700; font-size:0.95rem; color:var(--primary-500);" id="stu-current-task">Task 1: Plantation &amp; Watering</div>
+                <div class="metric-trend" id="stu-deadline">Due: Friday 5:00 PM</div>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon-box blue">🏆</div>
+              <div class="metric-content">
+                <div class="metric-label">Team Monthly Rank</div>
+                <div class="metric-value" id="stu-team-rank">#1</div>
+                <div class="metric-trend"><span id="stu-team-score">382</span> / 400 points</div>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-icon-box purple">⭐</div>
+              <div class="metric-content">
+                <div class="metric-label">Personal Contribution</div>
+                <div class="metric-value"><span id="stu-xp">85</span> <span style="font-size:0.9rem; font-weight:normal;">XP</span></div>
+                <div class="metric-trend"><span id="stu-verified-acts">3</span> verified activities</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Badges & Achievements Ribbon -->
+          <div class="prithvi-card" style="margin-bottom:24px;">
+            <h3 class="card-title">🎖️ My Environmental Achievement Badges</h3>
+            <div id="stu-badges-container" style="display:flex; flex-wrap:wrap; margin-top:8px;"></div>
+          </div>
+
+          <!-- My Submitted Activities Table -->
+          <div class="prithvi-card">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title">📸 My Weekly Task Submissions &amp; Teacher Verifications</h3>
+                <p class="card-subtitle">Every task verified by your teacher earns XP and builds your school's standing</p>
+              </div>
+              <button class="btn-primary" onclick="openStudentActivityModal()">+ New Submission</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Week &amp; Date</th>
+                    <th>Task Category</th>
+                    <th>Title &amp; Work Done</th>
+                    <th>Before &amp; After Evidence</th>
+                    <th>Status</th>
+                    <th>Teacher Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="stu-activities-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ROLE 2: PARENT DASHBOARD -->
+        <!-- ================================================================= -->
+        <section id="panel-parent-dash" class="view-panel" style="display:none;">
+          <div class="prithvi-card" style="margin-bottom:24px; background:linear-gradient(135deg, rgba(59,130,246,0.15), rgba(16,185,129,0.15)); border-color:#3b82f6;">
+            <div>
+              <span class="status-pill accepted">👨‍👩‍👧 Parent &amp; Guardian Dashboard</span>
+              <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">
+                Welcome, <span id="par-name">Parent</span>!
+              </h2>
+              <p style="color:var(--text-muted); font-size:0.9rem;">
+                Support and monitor your child's hands-on environmental leadership, weekly missions, and Vidyalaya achievements.
+              </p>
+            </div>
+          </div>
+
+          <!-- Linked Children Cards Container -->
+          <div id="par-children-container"></div>
+
+          <!-- School Community Announcements -->
+          <div class="prithvi-card" style="margin-top:24px;">
+            <h3 class="card-title">📢 School Environmental Announcements</h3>
+            <div id="par-announcements-list" style="margin-top:12px;"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ROLE 3: TEACHER & SCHOOL MANAGEMENT DASHBOARD -->
+        <!-- ================================================================= -->
+        <section id="panel-school-dash" class="view-panel" style="display:none;">
+          <div class="prithvi-card" style="margin-bottom:24px; border-color:#10b981;">
+            <div class="card-header-flex">
+              <div>
+                <span class="status-pill verified">🏫 Vidyalaya School Management Console</span>
+                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">School Pollution Control Challenge</h2>
+                <p class="card-subtitle">Kendriya Vidyalaya No. 1, Simrol Campus &bull; 4 Student Teams &bull; 4-Week Rotation</p>
+              </div>
+              <div style="display:flex; gap:10px;">
+                <button class="btn-primary" onclick="openEvaluateModal()">+ Weekly Team Evaluation (100 pts)</button>
+                <button class="btn-secondary" onclick="viewChampionCertificate()">🏆 View Champion Certificate</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Teacher Tabs: Evaluations, Student Submissions Review, Rotation, Students Roster -->
+          <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px; overflow-x:auto;">
+            <button class="btn-secondary active" id="btn-teach-tab-standings" onclick="switchTeacherTab('standings')">Monthly Standings</button>
+            <button class="btn-secondary" id="btn-teach-tab-review" onclick="switchTeacherTab('review')">Review Student Activities</button>
+            <button class="btn-secondary" id="btn-teach-tab-rotation" onclick="switchTeacherTab('rotation')">Task Rotation Matrix</button>
+            <button class="btn-secondary" id="btn-teach-tab-roster" onclick="switchTeacherTab('roster')">Student Roster</button>
+          </div>
+
+          <!-- Subtab 1: Standings -->
+          <div id="teach-subtab-standings" class="prithvi-card">
+            <h3 class="card-title">🏆 November 2026 Cumulative Team Standings (Max 400 pts)</h3>
+            <p class="card-subtitle" style="margin-bottom:16px;">Tie-broken by highest Environmental Impact score, followed by Task Completion score</p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Team</th>
+                    <th>Leader</th>
+                    <th>W1 (100)</th>
+                    <th>W2 (100)</th>
+                    <th>W3 (100)</th>
+                    <th>W4 (100)</th>
+                    <th>Total (400)</th>
+                    <th>Impact Pts</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="school-standings-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Review Student Submissions -->
+          <div id="teach-subtab-review" class="prithvi-card" style="display:none;">
+            <h3 class="card-title">📋 Student Activity Submissions Awaiting Teacher Review</h3>
+            <p class="card-subtitle" style="margin-bottom:16px;">Verify student before/after photographic proof and provide feedback</p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Team &amp; Week</th>
+                    <th>Task &amp; Title</th>
+                    <th>Before &amp; After Proof</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="teach-submissions-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 3: 4-Week Rotation Matrix -->
+          <div id="teach-subtab-rotation" class="prithvi-card" style="display:none;">
+            <h3 class="card-title">🔄 4-Week Automatic Monthly Rotation Matrix</h3>
+            <p class="card-subtitle" style="margin-bottom:16px;">Guarantees that every team receives all 4 task categories exactly once per month</p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Week</th>
+                    <th>Team A – Green Guardians</th>
+                    <th>Team B – Dust Busters</th>
+                    <th>Team C – Waste Management</th>
+                    <th>Team D – Smoke Prevention</th>
+                  </tr>
+                </thead>
+                <tbody id="school-rotation-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab 4: Student Roster -->
+          <div id="teach-subtab-roster" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title">👥 Enrolled Students &amp; Team Allocations</h3>
+                <p class="card-subtitle">Manage student accounts and balance team sizes</p>
+              </div>
+              <button class="btn-primary" onclick="openAddStudentModal()">+ Enroll Student</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>Class &amp; Section</th>
+                    <th>Roll No</th>
+                    <th>Assigned Team</th>
+                    <th>Experience (XP)</th>
+                    <th>Badges</th>
+                  </tr>
+                </thead>
+                <tbody id="teach-roster-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ROLE 4: CORPORATION / ORGANISATION DASHBOARD -->
+        <!-- ================================================================= -->
+        <section id="panel-authority-dash" class="view-panel" style="display:none;">
+          <!-- Pending Approval Warning Banner -->
+          <div id="org-pending-banner" class="alert-pending-banner" style="display:none;">
+            <span style="font-size:1.6rem;">⚠️</span>
+            <div>
+              <strong>Organisation Registration Pending Administrator Verification</strong>
+              <div style="font-size:0.8rem; opacity:0.9;">
+                Your organisation profile is under review by central administration. Official waste collection assignments and verification actions will be enabled once approved.
+              </div>
+            </div>
+          </div>
+
+          <div class="prithvi-card" style="margin-bottom:24px; border-color:#f59e0b;">
+            <div class="card-header-flex">
+              <div>
+                <span class="status-pill scheduled" id="org-type-badge">Waste Collection Authority</span>
+                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;" id="org-display-name">Organisation Operations Console</h2>
+                <p class="card-subtitle">Manage pickup schedules, collection fleet, and certified scale weighing verifications</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <select id="auth-filter-category" class="form-select" onchange="loadAuthorityRequests()">
+                  <option value="">All Categories</option>
+                  <option value="cat-non-agri">Non-Agri (Municipal)</option>
+                  <option value="cat-agri">Agricultural Waste</option>
+                  <option value="cat-ewaste">E-Waste</option>
+                </select>
+                <select id="auth-filter-status" class="form-select" onchange="loadAuthorityRequests()">
+                  <option value="">All Statuses</option>
+                  <option value="Submitted">Submitted</option>
+                  <option value="Accepted">Accepted</option>
+                  <option value="Collection Scheduled">Collection Scheduled</option>
+                  <option value="Collected">Collected</option>
+                  <option value="Verified">Verified</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="prithvi-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Citizen Details</th>
+                    <th>Category &amp; Waste</th>
+                    <th>Est. Qty</th>
+                    <th>Location / PIN</th>
+                    <th>Status</th>
+                    <th>Operational Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="authority-requests-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ROLE 5: LOCAL USER / CITIZEN DASHBOARD -->
+        <!-- ================================================================= -->
+        <section id="panel-overview" class="view-panel" style="display:none;">
+          <div class="prithvi-card" style="margin-bottom:24px; background:linear-gradient(135deg, rgba(5,150,105,0.15), rgba(59,130,246,0.15)); border-color:rgba(16,185,129,0.3);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+              <div>
+                <span class="status-pill verified">👤 Citizen Dashboard</span>
+                <h2 style="font-size:1.5rem; font-weight:800; margin-top:4px;">
+                  Welcome back, <span id="dash-user-name">User</span>! 🌿
+                </h2>
+                <p style="color:var(--text-muted); font-size:0.9rem;">
+                  Your verified waste contributions keep Indore clean and fight environmental pollution.
+                </p>
+              </div>
+              <div style="display:flex; gap:12px;">
+                <button class="btn-primary" onclick="switchTab('submit-waste')">+ Submit Waste Pickup</button>
+                <button class="btn-secondary" onclick="switchTab('rewards-store')">Redeem Products</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Stats Cards -->
+          <div class="stats-grid-4">
+            <div class="metric-card">
+              <div class="metric-icon-box amber">💰</div>
+              <div class="metric-content">
+                <div class="metric-label">Reward Points</div>
+                <div class="metric-value" id="card-stat-points">0</div>
+                <div class="metric-trend">Redeemable in store</div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon-box blue">⭐</div>
+              <div class="metric-content">
+                <div class="metric-label">Experience Points (XP)</div>
+                <div class="metric-value" id="card-stat-xp">0</div>
+                <div class="metric-trend" id="card-stat-level">New Contributor</div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon-box green">⚖️</div>
+              <div class="metric-content">
+                <div class="metric-label">Verified Waste</div>
+                <div class="metric-value"><span id="card-stat-kg">0</span> <span style="font-size:1rem; font-weight:normal;">kg</span></div>
+                <div class="metric-trend">Across verified weigh-ins</div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon-box purple">✅</div>
+              <div class="metric-content">
+                <div class="metric-label">Verified Pickups</div>
+                <div class="metric-value" id="card-stat-verified-count">0</div>
+                <div class="metric-trend">Certified by Authorities</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Requests Table -->
+          <div class="prithvi-card" style="margin-top:24px;">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title">📦 Recent Waste Collection Requests</h3>
+                <p class="card-subtitle">Track pickup, weighing, and verification status</p>
+              </div>
+              <button class="btn-secondary" style="padding:6px 12px; font-size:0.8rem;" onclick="switchTab('my-requests')">View All</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Category &amp; Waste</th>
+                    <th>Quantity</th>
+                    <th>Assigned Authority</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-requests-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Citizen Sub-panels: Submit Waste, My Requests, Points, XP, Store, Leaderboard, Impact, Profile, Settings -->
+        <section id="panel-submit-waste" class="view-panel" style="display:none;">
+          <div class="prithvi-card">
+            <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:6px;">Submit Waste Collection Request</h2>
+            <p class="card-subtitle" style="margin-bottom:20px;">Select waste category, enter details, and trigger automatic authority routing.</p>
+            <form id="form-submit-waste" onsubmit="handleWasteSubmit(event)">
+              <div style="margin-bottom:24px;">
+                <label class="form-label" style="margin-bottom:12px;">Step 1: Select Waste Category *</label>
+                <div class="category-card-group">
+                  <div class="category-select-card selected" id="cat-card-non-agri" onclick="selectWasteCategory('cat-non-agri')">
+                    <div class="cat-badge">10 Pts / kg</div>
+                    <div class="cat-icon-lg">♻️</div>
+                    <div class="cat-title">Non-Agricultural Waste</div>
+                    <div class="cat-desc">Household recyclables, plastics, cardboard, glass, scrap metals.</div>
+                    <div class="cat-routing-target">🏛️ Auto-routed to: Municipal Corporation</div>
+                  </div>
+                  <div class="category-select-card" id="cat-card-agri" onclick="selectWasteCategory('cat-agri')">
+                    <div class="cat-badge">8 Pts / kg</div>
+                    <div class="cat-icon-lg">🌾</div>
+                    <div class="cat-title">Agricultural &amp; Gaushala Waste</div>
+                    <div class="cat-desc">Crop residues (stubble/parali), farm foliage, organic farm by-products.</div>
+                    <div class="cat-routing-target">🚜 Auto-routed to: Agri-Bioenergy &amp; Gaushalas</div>
+                  </div>
+                  <div class="category-select-card" id="cat-card-ewaste" onclick="selectWasteCategory('cat-ewaste')">
+                    <div class="cat-badge">50 Pts / kg</div>
+                    <div class="cat-icon-lg">🔋</div>
+                    <div class="cat-title">E-Waste</div>
+                    <div class="cat-desc">Smartphones, laptops, electronics, hazardous batteries, circuit boards.</div>
+                    <div class="cat-routing-target">⚡ Auto-routed to: CPCB Authorised Recyclers</div>
+                  </div>
+                </div>
+                <input type="hidden" id="input-waste-category" value="cat-non-agri" />
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Specific Waste Type *</label>
+                  <input type="text" id="input-waste-type" class="form-input" placeholder="e.g. Mixed PET bottles &amp; Cardboard cartons" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Approximate Quantity &amp; Unit *</label>
+                  <div style="display:flex; gap:8px;">
+                    <input type="number" id="input-waste-qty" class="form-input" placeholder="10.5" step="0.1" min="0.1" required style="flex:2;" />
+                    <select id="input-waste-unit" class="form-select" style="flex:1;">
+                      <option value="kg" selected>kg</option>
+                      <option value="pieces">pieces</option>
+                      <option value="quintal">quintal</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group col-full">
+                  <label class="form-label">Pickup Location Address *</label>
+                  <input type="text" id="input-waste-address" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">City *</label>
+                  <input type="text" id="input-waste-city" class="form-input" value="Indore" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PIN Code *</label>
+                  <input type="text" id="input-waste-pincode" class="form-input" placeholder="452010" maxlength="6" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Preferred Collection Date *</label>
+                  <input type="date" id="input-waste-date" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Photograph of Waste</label>
+                  <input type="file" id="input-waste-photo" class="form-input" accept="image/*" />
+                </div>
+                <div class="form-group col-full">
+                  <label class="form-label">Additional Instructions</label>
+                  <textarea id="input-waste-desc" class="form-textarea" placeholder="Provide extra guidance for pickup staff"></textarea>
+                </div>
+              </div>
+              <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+                <button type="submit" class="btn-primary" style="padding:12px 28px;">Submit Collection Request 🚀</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="panel-my-requests" class="view-panel" style="display:none;">
+          <div class="prithvi-card">
+            <div class="card-header-flex">
+              <div>
+                <h2 style="font-size:1.4rem; font-weight:800;">My Waste Collection Requests</h2>
+                <p class="card-subtitle">Real-time status updates from assigned collection authorities</p>
+              </div>
+              <button class="btn-primary" onclick="switchTab('submit-waste')">+ New Request</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Request ID</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Waste Type</th>
+                    <th>Est. Qty</th>
+                    <th>Verified Qty</th>
+                    <th>Authority Assigned</th>
+                    <th>Status</th>
+                    <th>Reward Pts</th>
+                  </tr>
+                </thead>
+                <tbody id="my-requests-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-reward-points" class="view-panel" style="display:none;">
+          <div class="prithvi-card">
+            <div class="card-header-flex">
+              <div>
+                <h3 class="card-title">📜 Reward Points Transaction Ledger</h3>
+                <p class="card-subtitle">Points earned strictly upon certified scale verification</p>
+              </div>
+              <button class="btn-primary" onclick="switchTab('rewards-store')">Visit Store 🛍️</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Type</th>
+                    <th>Points</th>
+                    <th>Description</th>
+                    <th>Reference</th>
+                  </tr>
+                </thead>
+                <tbody id="points-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-xp" class="view-panel" style="display:none;">
+          <div class="prithvi-card">
+            <h2 style="font-size:1.4rem; font-weight:800;">Experience Points (XP) &amp; Credibility</h2>
+            <p class="card-subtitle" style="margin-bottom:16px;">Platform authenticity rating based on verified participation history</p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>XP Awarded</th>
+                    <th>Activity Milestone</th>
+                    <th>Reference</th>
+                  </tr>
+                </thead>
+                <tbody id="xp-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-rewards-store" class="view-panel" style="display:none;">
+          <div class="card-header-flex">
+            <div>
+              <h2 style="font-size:1.4rem; font-weight:800;">Eco-Essentials Rewards Store</h2>
+              <p class="card-subtitle">Redeem accumulated Reward Points for sustainable daily products</p>
+            </div>
+          </div>
+          <div class="store-grid" id="store-products-grid"></div>
+        </section>
+
+        <section id="panel-leaderboard" class="view-panel" style="display:none;">
+          <div class="prithvi-card">
+            <div class="card-header-flex">
+              <div>
+                <h2 style="font-size:1.4rem; font-weight:800;">Community Leaderboard</h2>
+                <p class="card-subtitle">Top citizen contributors (Masked public display names for privacy)</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-secondary active" id="btn-lb-all" onclick="loadLeaderboard('all_time')">All Time</button>
+                <button class="btn-secondary" id="btn-lb-month" onclick="loadLeaderboard('monthly')">Monthly</button>
+                <button class="btn-secondary" id="btn-lb-week" onclick="loadLeaderboard('weekly')">Weekly</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Contributor</th>
+                    <th>City</th>
+                    <th>Credibility Tier</th>
+                    <th>XP</th>
+                    <th>Verified Pickups</th>
+                    <th>Total Waste (kg)</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderboard-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-impact" class="view-panel" style="display:none;">
+          <div class="prithvi-card" style="margin-bottom:24px;">
+            <h2 style="font-size:1.4rem; font-weight:800;">Real Verified Environmental Analytics</h2>
+            <p class="card-subtitle">100% computed from certified weigh-ins and school evaluation logs</p>
+          </div>
+          <div class="stats-grid-4">
+            <div class="metric-card">
+              <div class="metric-icon-box green">⚖️</div>
+              <div class="metric-content">
+                <div class="metric-label">Total Verified Waste</div>
+                <div class="metric-value"><span id="impact-total-waste">0</span> <span style="font-size:1rem;">kg</span></div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon-box amber">🌾</div>
+              <div class="metric-content">
+                <div class="metric-label">Agri Residue Diverted</div>
+                <div class="metric-value"><span id="impact-agri-waste">0</span> <span style="font-size:1rem;">kg</span></div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon-box purple">🔋</div>
+              <div class="metric-content">
+                <div class="metric-label">E-Waste Recovered</div>
+                <div class="metric-value"><span id="impact-ewaste">0</span> <span style="font-size:1rem;">kg</span></div>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon-box blue">🌳</div>
+              <div class="metric-content">
+                <div class="metric-label">School Plants Maintained</div>
+                <div class="metric-value" id="impact-plants">0</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:24px;">
+            <div class="prithvi-card">
+              <h3 class="card-title">Waste Distribution (Verified kg)</h3>
+              <canvas id="chart-category-dist" width="340" height="220" style="max-width:100%;"></canvas>
+            </div>
+            <div class="prithvi-card">
+              <h3 class="card-title">Monthly Verified Trends (kg)</h3>
+              <canvas id="chart-monthly-trend" width="340" height="220" style="max-width:100%;"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-profile" class="view-panel" style="display:none;">
+          <div class="prithvi-card">
+            <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:16px;">My Profile &amp; Contact Details</h2>
+            <form id="form-profile-update" onsubmit="handleProfileUpdate(event)">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" id="prof-name" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email</label>
+                  <input type="email" id="prof-email" class="form-input" disabled style="opacity:0.6;" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Mobile</label>
+                  <input type="text" id="prof-mobile" class="form-input" required maxlength="10" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PIN Code</label>
+                  <input type="text" id="prof-pincode" class="form-input" required maxlength="6" />
+                </div>
+                <div class="form-group col-full">
+                  <label class="form-label">Address</label>
+                  <input type="text" id="prof-address" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">City</label>
+                  <input type="text" id="prof-city" class="form-input" required />
+                </div>
+              </div>
+              <div style="margin-top:20px;">
+                <button type="submit" class="btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- ROLE 6: MASTER ADMIN CONTROL PANEL -->
+        <!-- ================================================================= -->
+        <section id="panel-admin-panel" class="view-panel" style="display:none;">
+          <div class="prithvi-card" style="margin-bottom:24px; border-color:#8b5cf6;">
+            <div class="card-header-flex">
+              <div>
+                <span class="status-pill accepted">Master Platform Governance</span>
+                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">Platform Admin Master Panel</h2>
+                <p class="card-subtitle">Manage all 5 stakeholder user types, approve pending organisations, and review audit trails</p>
+              </div>
+              <button class="btn-primary" onclick="openBroadcastModal()">📢 Broadcast Announcement</button>
+            </div>
+          </div>
+
+          <!-- Admin Tabs -->
+          <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px; overflow-x:auto;">
+            <button class="btn-secondary active" id="btn-admin-tab-approvals" onclick="switchAdminSubtab('approvals')">Pending Approvals</button>
+            <button class="btn-secondary" id="btn-admin-tab-users" onclick="switchAdminSubtab('users')">All Users (5 Roles)</button>
+            <button class="btn-secondary" id="btn-admin-tab-links" onclick="switchAdminSubtab('links')">Parent-Student Links</button>
+            <button class="btn-secondary" id="btn-admin-tab-authorities" onclick="switchAdminSubtab('authorities')">Collection Partners</button>
+            <button class="btn-secondary" id="btn-admin-tab-settings" onclick="switchAdminSubtab('settings')">Point &amp; XP Rates</button>
+            <button class="btn-secondary" id="btn-admin-tab-audit" onclick="switchAdminSubtab('audit')">Audit Logs</button>
+          </div>
+
+          <!-- Subtab: Pending Approvals -->
+          <div id="admin-subtab-approvals" class="prithvi-card">
+            <h3 class="card-title" style="margin-bottom:16px;">⏳ Pending Teacher &amp; Organisation Registrations</h3>
+            <p class="card-subtitle" style="margin-bottom:16px;">Verify legal registration, institutional details, and approve official status</p>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Applicant / Org Name</th>
+                    <th>Role &amp; Type</th>
+                    <th>Official Contact</th>
+                    <th>Location</th>
+                    <th>Registration No. / Details</th>
+                    <th>Verification Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-approvals-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab: Users List with Role Filter -->
+          <div id="admin-subtab-users" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex">
+              <h3 class="card-title">User Accounts Across All 5 Roles</h3>
+              <select id="admin-filter-user-role" class="form-select" onchange="loadAdminUsers()">
+                <option value="">All Roles</option>
+                <option value="student">Student</option>
+                <option value="parent">Parent</option>
+                <option value="teacher">Teacher</option>
+                <option value="organisation">Corporation / Organisation</option>
+                <option value="citizen">Local User / Citizen</option>
+                <option value="admin">Administrator</option>
+              </select>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Mobile</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>XP / Points</th>
+                    <th>Role Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab: Parent-Student Links -->
+          <div id="admin-subtab-links" class="prithvi-card" style="display:none;">
+            <h3 class="card-title" style="margin-bottom:16px;">👨‍👩‍👧 Verified Parent-Student Links</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Parent Account</th>
+                    <th>Linked Student</th>
+                    <th>School</th>
+                    <th>Relationship</th>
+                    <th>Link Status</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-links-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab: Authorities -->
+          <div id="admin-subtab-authorities" class="prithvi-card" style="display:none;">
+            <h3 class="card-title" style="margin-bottom:16px;">Registered Collection Authorities</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Organisation Name</th>
+                    <th>Type &amp; Category</th>
+                    <th>Contact Person</th>
+                    <th>Phone / Email</th>
+                    <th>Service PINs</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-authorities-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Subtab: Settings -->
+          <div id="admin-subtab-settings" class="prithvi-card" style="display:none;">
+            <h3 class="card-title" style="margin-bottom:16px;">Adjustable Point Conversion Rules</h3>
+            <form id="form-admin-settings" onsubmit="handleAdminSettingsSave(event)">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Non-Agri Waste (Pts per kg)</label>
+                  <input type="number" id="setting-rate-non-agri" class="form-input" required min="1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Agricultural Waste (Pts per kg)</label>
+                  <input type="number" id="setting-rate-agri" class="form-input" required min="1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">E-Waste (Pts per kg)</label>
+                  <input type="number" id="setting-rate-ewaste" class="form-input" required min="1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Registration XP Bonus</label>
+                  <input type="number" id="setting-xp-reg" class="form-input" required min="0" />
+                </div>
+              </div>
+              <div style="margin-top:20px;">
+                <button type="submit" class="btn-primary">Save Conversion Settings</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Subtab: Audit Logs -->
+          <div id="admin-subtab-audit" class="prithvi-card" style="display:none;">
+            <h3 class="card-title" style="margin-bottom:16px;">Platform Audit Trail</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>IP</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS -->
+  <!-- ===================================================================== -->
+
+  <!-- MODAL: AUTHENTICATION (LOGIN & 5-ROLE REGISTRATION) -->
+  <div id="modal-auth" class="modal-overlay">
+    <div class="modal-box" style="max-width:680px;">
+      <button class="modal-close-btn" onclick="closeAuthModal()">✕</button>
+
+      <!-- Tabs -->
+      <div style="display:flex; border-bottom:1px solid var(--border-subtle); margin-bottom:20px;">
+        <button id="auth-tab-btn-login" class="btn-secondary active" style="flex:1; border-radius:0; border:none; border-bottom:2px solid var(--primary-500);" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="auth-tab-btn-register" class="btn-secondary" style="flex:1; border-radius:0; border:none;" onclick="switchAuthTab('register')">Register / Sign Up</button>
+      </div>
+
+      <!-- COMMON LOGIN FORM -->
+      <form id="form-auth-login" onsubmit="handleLoginSubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Registered Email or Mobile Number</label>
+          <input type="text" id="login-identifier" class="form-input" placeholder="e.g. student@prithvi.org or 9826019901" required />
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">
+            <span>Password</span>
+            <span style="font-size:0.75rem; cursor:pointer; color:var(--primary-500);" onclick="togglePasswordVisibility('login-password')">Show/Hide</span>
+          </div>
+          <input type="password" id="login-password" class="form-input" placeholder="Enter password" required />
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; font-size:0.85rem;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="login-remember" checked /> Remember Me
+          </label>
+          <a href="javascript:void(0)" onclick="openForgotPasswordModal()" style="color:var(--primary-500);">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%; padding:12px;">Sign In &rarr; Go to Role Dashboard</button>
+
+        <div style="margin-top:16px; padding:12px; border-radius:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); font-size:0.82rem;">
+          <div style="font-weight:700; color:var(--primary-600); margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+            <span>👑 Official Administrator Accounts:</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px; color:var(--text-main);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+              <span><strong>Admin Kshitij:</strong> <code>kshitijtemporary32@gmail.com</code></span>
+              <button type="button" class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="document.getElementById('login-identifier').value='kshitijtemporary32@gmail.com';document.getElementById('login-password').value='Prithvi@2026';">Fill &amp; Test</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+              <span><strong>Admin Arjun:</strong> <code>arjunwaryash@gmail.com</code></span>
+              <button type="button" class="btn-secondary" style="padding:2px 8px; font-size:0.75rem;" onclick="document.getElementById('login-identifier').value='arjunwaryash@gmail.com';document.getElementById('login-password').value='Prithvi@2026';">Fill &amp; Test</button>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
+              Password for both admins: <code>Prithvi@2026</code>
+            </div>
+          </div>
+        </div>
+      </form>
+
+      <!-- REGISTRATION STEP 1: ROLE SELECTION -->
+      <div id="reg-role-select-screen" style="display:none;">
+        <div style="text-align:center; margin-bottom:20px;">
+          <h3 style="font-size:1.35rem; font-weight:800; color:var(--text-main);">Welcome to a Cleaner, Greener Future!</h3>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-top:4px;">Choose how you want to participate in our pollution-control initiative.</p>
+        </div>
+
+        <div class="role-cards-grid" style="grid-template-columns:1fr 1fr; margin-top:16px;">
+          <div class="role-card-item" onclick="selectRegRole('student')">
+            <div class="role-card-icon">🎓</div>
+            <div class="role-card-title">STUDENT</div>
+            <div class="role-card-desc">Participate in school pollution-control challenges, complete assigned environmental tasks and earn recognition.</div>
+            <button type="button" class="role-card-btn">Continue as Student &rarr;</button>
+          </div>
+
+          <div class="role-card-item" onclick="selectRegRole('parent')">
+            <div class="role-card-icon">👨‍👩‍👧</div>
+            <div class="role-card-title">PARENT</div>
+            <div class="role-card-desc">Support school environmental initiatives, monitor children's participation where authorised and contribute to community pollution-control activities.</div>
+            <button type="button" class="role-card-btn">Continue as Parent &rarr;</button>
+          </div>
+
+          <div class="role-card-item" onclick="selectRegRole('teacher')">
+            <div class="role-card-icon">🏫</div>
+            <div class="role-card-title">TEACHER</div>
+            <div class="role-card-desc">Manage school challenges, supervise student teams, evaluate activities and monitor environmental improvements.</div>
+            <button type="button" class="role-card-btn">Continue as Teacher &rarr;</button>
+          </div>
+
+          <div class="role-card-item" onclick="selectRegRole('organisation')">
+            <div class="role-card-icon">🏢</div>
+            <div class="role-card-title">CORPORATION / ORG</div>
+            <div class="role-card-desc">Manage waste collection requests, coordinate collection operations and verify waste disposal.</div>
+            <button type="button" class="role-card-btn">Continue as Org &rarr;</button>
+          </div>
+
+          <div class="role-card-item" style="grid-column:span 2;" onclick="selectRegRole('citizen')">
+            <div class="role-card-icon">👤</div>
+            <div class="role-card-title">LOCAL USER</div>
+            <div class="role-card-desc">Submit household, agricultural and electronic waste for responsible collection and earn Reward Points and Experience Points.</div>
+            <button type="button" class="role-card-btn">Continue as Local User &rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REGISTRATION STEP 2: ROLE-SPECIFIC REGISTRATION FORMS -->
+      <form id="form-auth-register" novalidate onsubmit="handleRegisterSubmit(event)" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+          <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="backToRoleSelect()">&larr; Change Role</button>
+          <span class="status-pill verified" id="reg-form-role-badge">Student Registration</span>
+        </div>
+
+        <input type="hidden" id="reg-selected-role" value="citizen" />
+
+        <div class="form-grid">
+          <!-- Universal Fields -->
+          <div class="form-group col-full">
+            <label class="form-label">Full Name *</label>
+            <input type="text" id="reg-name" class="form-input" placeholder="Your full name" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input type="email" id="reg-email" class="form-input" placeholder="name@example.com" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">10-Digit Mobile Number *</label>
+            <input type="text" id="reg-mobile" class="form-input" placeholder="10-digit mobile" maxlength="10" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <input type="password" id="reg-password" class="form-input" minlength="6" placeholder="Min. 6 chars" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Confirm Password *</label>
+            <input type="password" id="reg-confirm-password" class="form-input" minlength="6" placeholder="Re-type password" required />
+          </div>
+
+          <!-- STUDENT FIELDS -->
+          <div id="fields-role-student" class="col-full" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">School Name *</label>
+                <input type="text" id="reg-stu-school" class="form-input" value="Kendriya Vidyalaya No. 1, Simrol" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Class &amp; Section *</label>
+                <input type="text" id="reg-stu-class" class="form-input" placeholder="e.g. Class 10A" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Roll Number *</label>
+                <input type="text" id="reg-stu-roll" class="form-input" placeholder="e.g. 102" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Student ID Code (If available)</label>
+                <input type="text" id="reg-stu-id" class="form-input" placeholder="e.g. KV-2026-102" />
+              </div>
+              <div class="form-group col-full">
+                <label class="form-label">Parent / Guardian Contact Mobile *</label>
+                <input type="text" id="reg-stu-parent-contact" class="form-input" placeholder="Parent mobile number" maxlength="10" />
+              </div>
+            </div>
+          </div>
+
+          <!-- PARENT FIELDS -->
+          <div id="fields-role-parent" class="col-full" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group col-full">
+                <label class="form-label">Residential Address *</label>
+                <input type="text" id="reg-par-address" class="form-input" placeholder="Street, Colony, City" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Child's School Name *</label>
+                <input type="text" id="reg-par-school" class="form-input" value="Kendriya Vidyalaya No. 1, Simrol" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Child's Full Name *</label>
+                <input type="text" id="reg-par-child-name" class="form-input" placeholder="Enrolled student name" />
+              </div>
+              <div class="form-group col-full">
+                <label class="form-label">Relationship with Student *</label>
+                <select id="reg-par-relationship" class="form-select">
+                  <option value="Father">Father</option>
+                  <option value="Mother">Mother</option>
+                  <option value="Guardian">Guardian</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- TEACHER FIELDS -->
+          <div id="fields-role-teacher" class="col-full" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">School Name *</label>
+                <input type="text" id="reg-teach-school" class="form-input" value="Kendriya Vidyalaya No. 1, Simrol" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Designation / Role *</label>
+                <input type="text" id="reg-teach-designation" class="form-input" placeholder="e.g. Environmental Science Teacher" />
+              </div>
+              <div class="form-group col-full">
+                <label class="form-label">Teacher ID / Institutional Verification *</label>
+                <input type="text" id="reg-teach-id" class="form-input" placeholder="e.g. KV-TCH-042" />
+              </div>
+            </div>
+          </div>
+
+          <!-- CORPORATION / ORGANISATION FIELDS -->
+          <div id="fields-role-org" class="col-full" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Organisation Type *</label>
+                <select id="reg-org-type" class="form-select">
+                  <option value="Municipal Corporation">Municipal Corporation</option>
+                  <option value="Gaushala">Gaushala (Organic Bio-Composting)</option>
+                  <option value="Agricultural Waste Collection Organisation">Agricultural Waste Collection Organisation</option>
+                  <option value="Authorised E-Waste Recycler">Authorised E-Waste Recycler</option>
+                  <option value="Waste Management Agency">Waste Management Agency</option>
+                  <option value="Other Registered Organisation">Other Registered Organisation</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Organisation Name *</label>
+                <input type="text" id="reg-org-name" class="form-input" placeholder="Legal registered organisation name" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Organisation Registration No.</label>
+                <input type="text" id="reg-org-regno" class="form-input" placeholder="e.g. MP-CORP-2026-9021" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Authorised Representative Name *</label>
+                <input type="text" id="reg-org-rep" class="form-input" placeholder="Full name of representative" />
+              </div>
+              <div class="form-group col-full">
+                <label class="form-label">Operating Address *</label>
+                <input type="text" id="reg-org-address" class="form-input" placeholder="Headquarters or operating depot address" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">City *</label>
+                <input type="text" id="reg-org-city" class="form-input" value="Indore" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Service PIN Code *</label>
+                <input type="text" id="reg-org-pincode" class="form-input" placeholder="452020" maxlength="6" />
+              </div>
+            </div>
+          </div>
+
+          <!-- CITIZEN FIELDS -->
+          <div id="fields-role-citizen" class="col-full" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group col-full">
+                <label class="form-label">Residential Address *</label>
+                <input type="text" id="reg-cit-address" class="form-input" placeholder="Flat/House, Street, Area" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">City *</label>
+                <input type="text" id="reg-cit-city" class="form-input" value="Indore" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">PIN Code *</label>
+                <input type="text" id="reg-cit-pincode" class="form-input" placeholder="452010" maxlength="6" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%; padding:12px; margin-top:20px;">Complete Registration (+20 XP Bonus) 🚀</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: STUDENT ACTIVITY SUBMISSION -->
+  <div id="modal-student-activity" class="modal-overlay">
+    <div class="modal-box" style="max-width:580px;">
+      <button class="modal-close-btn" onclick="closeStudentActivityModal()">✕</button>
+      <h3 style="font-size:1.3rem; font-weight:800; margin-bottom:4px;">Log Weekly Environmental Mission</h3>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">
+        Submit before &amp; after photographic evidence. Your teacher coordinator will review and verify your work.
+      </p>
+
+      <form id="form-student-activity" onsubmit="handleStudentActivitySubmit(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Week Number</label>
+            <input type="number" id="act-week" class="form-input" value="4" readonly style="opacity:0.8;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Completion Date</label>
+            <input type="date" id="act-date" class="form-input" required />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Assigned Task Category</label>
+            <input type="text" id="act-task-category" class="form-input" readonly style="color:var(--primary-500); font-weight:700;" />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Mission Title *</label>
+            <input type="text" id="act-title" class="form-input" placeholder="e.g. Corridor Dust Suppression &amp; Bare Patch Mulching" required />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Detailed Action Description *</label>
+            <textarea id="act-desc" class="form-textarea" placeholder="Explain what action you took, tools used, and measurable results achieved..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Before Photograph</label>
+            <input type="file" id="act-before-photo" class="form-input" accept="image/*" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">After Photograph</label>
+            <input type="file" id="act-after-photo" class="form-input" accept="image/*" />
+          </div>
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeStudentActivityModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Submit Activity for Teacher Verification 📸</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- OTHER MODALS (Teacher Evaluation, Authority Verification, Forgot Password, Certificate, Store Redeem) -->
+  <div id="modal-forgot-password" class="modal-overlay">
+    <div class="modal-box" style="max-width:440px;">
+      <button class="modal-close-btn" onclick="closeForgotPasswordModal()">✕</button>
+      <h3 style="font-size:1.2rem; font-weight:800; margin-bottom:6px;">Reset Password</h3>
+      <div id="forgot-step-1">
+        <div class="form-group">
+          <label class="form-label">Email or 10-Digit Mobile</label>
+          <input type="text" id="forgot-identifier" class="form-input" placeholder="user@prithvi.org" required />
+        </div>
+        <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="requestResetCode()">Request Verification Code</button>
+      </div>
+      <div id="forgot-step-2" style="display:none; margin-top:16px;">
+        <div class="form-group">
+          <label class="form-label">6-Digit Code</label>
+          <input type="text" id="reset-code" class="form-input" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input type="password" id="reset-new-password" class="form-input" minlength="6" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <input type="password" id="reset-confirm-password" class="form-input" minlength="6" />
+        </div>
+        <button class="btn-primary" style="width:100%; margin-top:8px;" onclick="submitPasswordReset()">Confirm Password Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-authority-verify" class="modal-overlay">
+    <div class="modal-box">
+      <button class="modal-close-btn" onclick="closeVerifyModal()">✕</button>
+      <h3 style="font-size:1.3rem; font-weight:800;">Certified Weighing &amp; Verification</h3>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">
+        Request <strong id="verify-req-id">REQ-000</strong> &bull; User: <span id="verify-user-name">User</span>
+      </p>
+      <form id="form-authority-verify" onsubmit="handleVerificationSubmit(event)">
+        <input type="hidden" id="verify-hidden-req-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Verified Weight (kg) *</label>
+            <input type="number" id="verify-qty" class="form-input" step="0.1" min="0.1" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Quality Grade</label>
+            <select id="verify-quality" class="form-select">
+              <option value="A+">Grade A+ (Pristine segregation, +10% bonus)</option>
+              <option value="A" selected>Grade A (Standard dry segregated)</option>
+              <option value="B">Grade B (Acceptable, -15% moisture)</option>
+            </select>
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Verification Scale Notes</label>
+            <textarea id="verify-notes" class="form-textarea" placeholder="Scale serial, moisture check, segregation rating"></textarea>
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeVerifyModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Approve Verification &amp; Award Points 💳</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-redeem-confirm" class="modal-overlay">
+    <div class="modal-box" style="max-width:480px;">
+      <button class="modal-close-btn" onclick="closeRedeemModal()">✕</button>
+      <h3 style="font-size:1.3rem; font-weight:800; margin-bottom:8px;">Confirm Redemption</h3>
+      <div style="background:var(--bg-surface-elevated); padding:16px; border-radius:var(--radius-sm); margin-bottom:16px;">
+        <div style="font-weight:700;" id="modal-redeem-prod-name">Product Name</div>
+        <div style="color:var(--accent-amber); font-weight:800; margin-top:4px;">
+          Points: <span id="modal-redeem-prod-points">0</span> Pts
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Delivery Address *</label>
+        <textarea id="modal-redeem-address" class="form-textarea" required></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:16px;">
+        <button class="btn-secondary" onclick="closeRedeemModal()">Cancel</button>
+        <button class="btn-primary" onclick="confirmRedemptionAction()">Confirm &amp; Deduct</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-champion-certificate" class="modal-overlay">
+    <div class="modal-box" style="max-width:820px; background:#fff;">
+      <button class="modal-close-btn" onclick="closeCertificateModal()" style="color:#000;">✕</button>
+      <div class="certificate-frame" id="printable-certificate">
+        <div class="cert-emblem">🏆</div>
+        <div class="cert-header">PROJECT PRITHVI</div>
+        <div class="cert-sub">Monthly Vidyalaya Environmental Championship</div>
+        <p style="font-size:0.9rem; color:#475569; margin-top:12px;">This is proudly presented to</p>
+        <div class="cert-recipient" id="cert-team-name">TEAM A – GREEN GUARDIANS</div>
+        <div class="cert-body">
+          In recognition of outstanding environmental leadership in the 
+          <strong>Vidyalaya Pollution Control Challenge</strong> for the month of <strong>November 2026</strong>, 
+          achieving an aggregate score of <strong id="cert-total-score">382 / 400 points</strong>.
+        </div>
+        <div class="cert-signatures">
+          <div class="cert-sig-block">
+            <div class="cert-sig-line">Sunita Deshmukh</div>
+            <div class="cert-sig-role">Teacher Coordinator</div>
+          </div>
+          <div class="cert-sig-block">
+            <div style="font-size:2rem; margin-bottom:-8px;">🎖️</div>
+            <div class="cert-sig-role" style="font-weight:bold; color:#065f46;">SEAL OF EXCELLENCE</div>
+          </div>
+          <div class="cert-sig-block">
+            <div class="cert-sig-line">Dr. Vikram Seth</div>
+            <div class="cert-sig-role">Director, Project Prithvi</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:center; gap:12px; margin-top:20px;">
+        <button class="btn-primary" onclick="window.print()">🖨️ Print Certificate</button>
+        <button class="btn-secondary" onclick="closeCertificateModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-school-evaluate" class="modal-overlay">
+    <div class="modal-box">
+      <button class="modal-close-btn" onclick="closeEvaluateModal()">✕</button>
+      <h3 style="font-size:1.3rem; font-weight:800; margin-bottom:4px;">Teacher Weekly Team Evaluation</h3>
+      <form id="form-school-evaluate" onsubmit="handleSchoolEvaluateSubmit(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Student Team *</label>
+            <select id="eval-team-select" class="form-select" onchange="updateAssignedTaskPreview()" required>
+              <option value="team-a">Team A – Green Guardians</option>
+              <option value="team-b">Team B – Dust Busters</option>
+              <option value="team-c">Team C – Waste Management</option>
+              <option value="team-d">Team D – Smoke Prevention</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Week Number *</label>
+            <select id="eval-week-select" class="form-select" onchange="updateAssignedTaskPreview()" required>
+              <option value="1">Week 1</option>
+              <option value="2">Week 2</option>
+              <option value="3">Week 3</option>
+              <option value="4" selected>Week 4</option>
+            </select>
+          </div>
+          <div class="form-group col-full" style="background:var(--bg-surface-elevated); padding:10px; border-radius:var(--radius-sm);">
+            <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-dim); font-weight:700;">Rotated Task Category</div>
+            <strong id="eval-assigned-task-label" style="color:var(--primary-500);">Task 1: Plantation and Watering</strong>
+          </div>
+          <div class="form-group">
+            <label class="form-label">1. Task Completion (Max 30)</label>
+            <input type="number" id="eval-score-comp" class="form-input" min="0" max="30" value="28" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">2. Environmental Impact (Max 30)</label>
+            <input type="number" id="eval-score-imp" class="form-input" min="0" max="30" value="28" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">3. Regularity &amp; Consistency (Max 15)</label>
+            <input type="number" id="eval-score-reg" class="form-input" min="0" max="15" value="14" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">4. Student Participation (Max 15)</label>
+            <input type="number" id="eval-score-part" class="form-input" min="0" max="15" value="14" required />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">5. Documentation &amp; Evidence (Max 10)</label>
+            <input type="number" id="eval-score-doc" class="form-input" min="0" max="10" value="9" required />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Teacher Feedback</label>
+            <textarea id="eval-remarks" class="form-textarea" placeholder="Remarks on team performance and impact"></textarea>
+          </div>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeEvaluateModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Submit Evaluation (Max 100) 📋</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- SCRIPTS -->
+  <script src="/js/charts.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

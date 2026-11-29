@@ -1,0 +1,28 @@
+{
+  "name": "project-prithvi",
+  "version": "2.0.0",
+  "description": "PROJECT PRITHVI – Pollution Control & Smart Waste Management Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/test_all.js"
+  },
+  "keywords": [
+    "pollution-control",
+    "waste-management",
+    "smart-city",
+    "swachh-bharat",
+    "e-waste",
+    "agricultural-residue",
+    "school-challenge"
+  ],
+  "author": "Project Prithvi Initiative",
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "express": "^5.2.1",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.0.2"
+  }
+}
