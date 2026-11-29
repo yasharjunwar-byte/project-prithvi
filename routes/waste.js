@@ -1,31 +1,13 @@
 const express = require('express');
 const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const db = require('../data/database');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { uploadMiddleware, uploadStorage } = require('../middleware/uploads');
 
 const router = express.Router();
 
-// Multer storage setup for waste photos & verification receipts
-const uploadsDir = path.join(__dirname, '..', 'public', 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadsDir);
-  },
-  filename: function (req, file, cb) {
-    const ext = path.extname(file.originalname) || '.jpg';
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, 'waste-' + uniqueSuffix + ext);
-  }
-});
-
 const upload = multer({
-  storage: storage,
+  storage: uploadStorage('waste'),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
@@ -67,7 +49,7 @@ router.get('/categories', (req, res) => {
 });
 
 // POST /api/waste/submit
-router.post('/submit', requireAuth, upload.single('waste_photo'), (req, res) => {
+router.post('/submit', requireAuth, uploadMiddleware(upload.single('waste_photo')), (req, res) => {
   try {
     const {
       category_id,
@@ -345,7 +327,7 @@ router.post('/requests/:id/collected', requireAuth, requireRole('organisation', 
 
 // POST /api/waste/requests/:id/verify (Organisation & Admin)
 // REAL VERIFICATION WORKFLOW: Reward points and XP are ONLY awarded here!
-router.post('/requests/:id/verify', requireAuth, requireRole('organisation', 'authority', 'admin'), checkOrgApproved, upload.single('verification_photo'), (req, res) => {
+router.post('/requests/:id/verify', requireAuth, requireRole('organisation', 'authority', 'admin'), checkOrgApproved, uploadMiddleware(upload.single('verification_photo')), (req, res) => {
   try {
     const { verified_qty, quality_rating = 'A', notes } = req.body;
     const request = db.getById('requests', req.params.id);

@@ -4,6 +4,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('crypto');
 const uuidv4 = () => randomUUID();
 const bcrypt = require('bcryptjs');
@@ -13,8 +14,18 @@ const DB_FILE = path.join(DATA_DIR, 'prithvi_db.json');
 const TEMP_FILE = path.join(DATA_DIR, 'prithvi_db.json.tmp');
 
 let db = null;
+const requestState = new AsyncLocalStorage();
+
+function currentData() {
+  return requestState.getStore()?.snapshot ?? db;
+}
 
 function saveDb() {
+  const state = requestState.getStore();
+  if (state) {
+    state.dirty = true;
+    return;
+  }
   if (!db) return;
   try {
     const data = JSON.stringify(db, null, 2);
@@ -422,27 +433,40 @@ const dbService = {
     initDb();
   },
 
+  withSnapshot(state, callback) {
+    return requestState.run(state, callback);
+  },
+
+  getSigningKey() {
+    return requestState.getStore()?.signingKey;
+  },
+
   getAll(table) {
+    const db = currentData();
     if (!db || !db[table]) return [];
     return db[table];
   },
 
   getById(table, id) {
+    const db = currentData();
     if (!db || !db[table]) return null;
     return db[table].find(item => item.id === id) || null;
   },
 
   find(table, predicate) {
+    const db = currentData();
     if (!db || !db[table]) return null;
     return db[table].find(predicate) || null;
   },
 
   filter(table, predicate) {
+    const db = currentData();
     if (!db || !db[table]) return [];
     return db[table].filter(predicate);
   },
 
   insert(table, item) {
+    const db = currentData();
     if (!db) return null;
     if (!db[table]) db[table] = [];
     if (!item.id) item.id = uuidv4();
@@ -453,6 +477,7 @@ const dbService = {
   },
 
   update(table, id, updates) {
+    const db = currentData();
     if (!db || !db[table]) return null;
     const index = db[table].findIndex(item => item.id === id);
     if (index === -1) return null;
@@ -462,6 +487,7 @@ const dbService = {
   },
 
   delete(table, id) {
+    const db = currentData();
     if (!db || !db[table]) return false;
     const initialLen = db[table].length;
     db[table] = db[table].filter(item => item.id !== id);
@@ -473,11 +499,13 @@ const dbService = {
   },
 
   getSiteContent() {
+    const db = currentData();
     if (!db) return {};
     return db.site_content || {};
   },
 
   updateSiteContent(updates) {
+    const db = currentData();
     if (!db) return {};
     db.site_content = { ...(db.site_content || {}), ...updates, updated_at: new Date().toISOString() };
     saveDb();
@@ -485,11 +513,13 @@ const dbService = {
   },
 
   getSettings() {
+    const db = currentData();
     if (!db) return {};
     return db.settings || {};
   },
 
   updateSettings(updates) {
+    const db = currentData();
     if (!db) return {};
     db.settings = { ...(db.settings || {}), ...updates, updated_at: new Date().toISOString() };
     saveDb();
@@ -497,6 +527,7 @@ const dbService = {
   },
 
   audit(actorId, actorName, action, details, ip = '127.0.0.1') {
+    const db = currentData();
     const log = {
       id: 'aud-' + uuidv4().slice(0, 8),
       actor_id: actorId || 'system',
@@ -515,6 +546,7 @@ const dbService = {
   },
 
   addNotification(userId, title, message, type = 'info', relatedId = null) {
+    const db = currentData();
     const notif = {
       id: 'notif-' + uuidv4().slice(0, 8),
       user_id: userId,

@@ -10,7 +10,7 @@ function generateToken(user) {
       email: user.email,
       role: user.role
     },
-    JWT_SECRET,
+    db.getSigningKey() || JWT_SECRET,
     { expiresIn: '7d' }
   );
 }
@@ -39,7 +39,7 @@ function requireAuth(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, db.getSigningKey() || JWT_SECRET);
     const user = db.getById('users', decoded.id);
     if (!user) {
       return res.status(401).json({ success: false, message: 'User account not found or has been removed.' });
