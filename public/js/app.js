@@ -27,9 +27,20 @@ async function api(path, options = {}) {
 
   try {
     const res = await fetch(path, { ...options, headers });
-    const data = await res.json();
+    let data;
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      data = await res.json();
+    } else {
+      const text = await res.text();
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        data = { success: res.ok, message: text && text.length < 120 ? text : `Server returned status ${res.status}` };
+      }
+    }
     if (!res.ok) {
-      throw new Error(data.message || `Request failed with status ${res.status}`);
+      throw new Error(data.message || data.error || `Request failed with status ${res.status}`);
     }
     return data;
   } catch (err) {
@@ -1097,7 +1108,10 @@ async function loadStoreData() {
       'bamboo': '🎋',
       'compost': '🪴',
       'plant': '🌱',
-      'box': '📦'
+      'box': '📦',
+      'chocolate': '🍫',
+      'candy': '🍬',
+      'sweets': '🍫'
     };
 
     if (grid) {
@@ -2497,20 +2511,66 @@ async function loadAdminAudit() {
 }
 
 function openBroadcastModal() {
-  const msg = prompt('Enter official announcement message for all platform stakeholders:');
-  if (!msg) return;
+  const modal = document.getElementById('modal-admin-broadcast');
+  if (modal) {
+    document.getElementById('admin-broadcast-title').value = 'Official Platform Announcement';
+    document.getElementById('admin-broadcast-message').value = '';
+    document.getElementById('admin-broadcast-role').value = 'all';
+    modal.classList.add('active');
+    setTimeout(() => {
+      const msgInput = document.getElementById('admin-broadcast-message');
+      if (msgInput) msgInput.focus();
+    }, 100);
+  } else {
+    const msg = prompt('Enter official announcement message for all platform stakeholders:');
+    if (!msg || !msg.trim()) return;
+    submitBroadcastAnnouncement('Official Platform Announcement', msg.trim(), 'all');
+  }
+}
 
-  api('/api/admin/broadcast', {
-    method: 'POST',
-    body: JSON.stringify({
-      title: 'Official Platform Announcement',
-      message: msg,
-      target_role: 'all'
-    })
-  }).then(res => {
-    showToast(res.message || 'Broadcast announcement delivered!', 'success');
-    loadNotifications();
-  }).catch(err => showToast(err.message, 'error'));
+function closeAdminBroadcastModal() {
+  const modal = document.getElementById('modal-admin-broadcast');
+  if (modal) modal.classList.remove('active');
+}
+
+async function handleAdminBroadcastSubmit(e) {
+  if (e) e.preventDefault();
+  const title = (document.getElementById('admin-broadcast-title')?.value || 'Official Platform Announcement').trim();
+  const message = (document.getElementById('admin-broadcast-message')?.value || '').trim();
+  const target_role = document.getElementById('admin-broadcast-role')?.value || 'all';
+
+  if (!message) {
+    showToast('Please enter an announcement message.', 'error');
+    return;
+  }
+
+  const submitBtn = document.getElementById('btn-submit-broadcast');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Delivering...';
+  }
+
+  await submitBroadcastAnnouncement(title, message, target_role);
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '📢 Deliver Announcement';
+  }
+}
+
+async function submitBroadcastAnnouncement(title, message, target_role = 'all') {
+  try {
+    const res = await api('/api/admin/broadcast', {
+      method: 'POST',
+      body: JSON.stringify({ title, message, target_role })
+    });
+    showToast(res.message || 'Broadcast announcement delivered successfully!', 'success');
+    closeAdminBroadcastModal();
+    if (typeof loadNotifications === 'function') loadNotifications();
+    if (typeof loadAdminDashboardData === 'function') loadAdminDashboardData();
+  } catch (err) {
+    showToast(err.message || 'Failed to deliver announcement', 'error');
+  }
 }
 
 // ============================================================================

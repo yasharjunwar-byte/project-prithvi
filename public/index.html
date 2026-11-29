@@ -2423,6 +2423,47 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- CMS MODALS: BROADCAST ANNOUNCEMENT -->
+  <!-- ===================================================================== -->
+  <div id="modal-admin-broadcast" class="modal-overlay">
+    <div class="modal-box" style="max-width:560px;">
+      <button class="modal-close-btn" onclick="closeAdminBroadcastModal()">✕</button>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+        <span style="font-size:1.6rem;">📢</span>
+        <div>
+          <h3 style="font-size:1.3rem; font-weight:800; margin:0;">Broadcast Official Announcement</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin:2px 0 0 0;">Deliver instant notification to platform stakeholders</p>
+        </div>
+      </div>
+      <form id="form-admin-broadcast" onsubmit="handleAdminBroadcastSubmit(event)">
+        <div class="form-group">
+          <label class="form-label">Announcement Title *</label>
+          <input type="text" id="admin-broadcast-title" class="form-input" value="Official Platform Announcement" placeholder="e.g. Balaghat Clean Air Drive / Waste Collection Alert" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Audience / Role *</label>
+          <select id="admin-broadcast-role" class="form-select" required>
+            <option value="all" selected>All Roles &amp; Stakeholders (Entire Community)</option>
+            <option value="student">Students &amp; Youth</option>
+            <option value="teacher">Teachers &amp; School Administrators</option>
+            <option value="parent">Parents &amp; Guardians</option>
+            <option value="corporation">Municipal Corporations &amp; Recyclers</option>
+            <option value="user">Local Citizens</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Announcement Message *</label>
+          <textarea id="admin-broadcast-message" class="form-textarea" rows="4" placeholder="Enter the official announcement message..." required></textarea>
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:flex-end; gap:12px;">
+          <button type="button" class="btn-secondary" onclick="closeAdminBroadcastModal()">Cancel</button>
+          <button type="submit" class="btn-primary" id="btn-submit-broadcast">📢 Deliver Announcement</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container"></div>
 
   <!-- SCRIPTS -->

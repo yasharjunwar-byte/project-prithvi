@@ -4,9 +4,9 @@
       "id": "usr-admin-kshitij",
       "full_name": "Kshitij Pawar",
       "email": "kshitij6109@gmail.com",
-      "mobile": "9340488939",
-      "password_hash": "$2b$10$91JPZluC4mWHrQYVzkEjjeXFYi8oeWj4WlbSaojuIoCNMAoj7JT5i",
-      "address": "PM SHRI Kendriya Vidyalaya Campus",
+      "mobile": "7828509219",
+      "password_hash": "$2b$10$HVI8bxjeHdn0AdLeNw1v4eQrrZ1jdU2w5zr5OiHjZdwawy5gHw6ia",
+      "address": "PM SHRI Kendriya Vidyalaya Balaghat",
       "city": "Balaghat",
       "pincode": "481001",
       "role": "admin",
@@ -15,28 +15,28 @@
       "reward_points": 0,
       "xp": 0,
       "verified": true,
-      "must_change_password": true,
+      "must_change_password": false,
       "created_at": "2026-11-29T19:33:38.120Z",
-      "updated_at": "2026-11-29T19:49:31.182Z"
+      "updated_at": "2026-11-29T20:07:21.991Z"
     },
     {
       "id": "usr-admin-yash",
       "full_name": "Yash Arjunwar",
       "email": "arjunwaryash@gmail.com",
       "mobile": "6265038042",
-      "password_hash": "$2b$10$W0RmSrfPkoSN7vbr64lEZeHoYQqxWgYAxBLAGJcTKkDuQ.Eq0ebyS",
-      "address": "Indore",
-      "city": "Indore",
-      "pincode": "452020",
+      "password_hash": "$2b$10$BE6w3ZYLSOAeCdouNjdHSu.1zLm33IV5LQxvFQpfkdMbRyZ8P1aIW",
+      "address": "balaghat",
+      "city": "balaghat",
+      "pincode": "481102",
       "role": "admin",
       "super_admin": true,
       "status": "active",
       "reward_points": 0,
       "xp": 0,
       "verified": true,
-      "must_change_password": true,
+      "must_change_password": false,
       "created_at": "2026-11-29T19:33:38.121Z",
-      "updated_at": "2026-11-29T19:33:38.121Z"
+      "updated_at": "2026-11-29T20:07:28.288Z"
     }
   ],
   "categories": [
@@ -72,15 +72,247 @@
   "requests": [],
   "reward_transactions": [],
   "xp_transactions": [],
-  "products": [],
+  "products": [
+    {
+      "id": "prod-choc-001",
+      "name": "Artisan Dark Chocolate Bar (70% Rich Cocoa, 100g)",
+      "category": "Chocolates & Treats",
+      "description": "Single-origin organic dark cocoa chocolate bar wrapped in plastic-free biodegradable foil. Sweet reward for your environmental contributions!",
+      "points": 25,
+      "stock": 50,
+      "image_icon": "chocolate",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-choc-002",
+      "name": "Eco-Delight Assorted Gourmet Chocolates Box (12 Pcs)",
+      "category": "Chocolates & Treats",
+      "description": "Handcrafted assortment of roasted almond, hazelnut praline, and creamy milk truffles in an eco-friendly reusable wooden box.",
+      "points": 60,
+      "stock": 35,
+      "image_icon": "chocolate",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-choc-003",
+      "name": "Cadbury Dairy Milk Silk Celebration Pack (150g)",
+      "category": "Chocolates & Treats",
+      "description": "Smooth, velvety Dairy Milk Silk chocolate to celebrate your green milestones.",
+      "points": 40,
+      "stock": 40,
+      "image_icon": "chocolate",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-choc-004",
+      "name": "Crispy Hazelnut & Caramel Chocolate Crunch Bar",
+      "category": "Chocolates & Treats",
+      "description": "Crispy waffle crisps coated in rich milk chocolate and organic golden honey.",
+      "points": 30,
+      "stock": 45,
+      "image_icon": "chocolate",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-001",
+      "name": "Eco-Friendly Recycled Notebooks (Pack of 3)",
+      "category": "Stationery",
+      "description": "100% post-consumer recycled unbleached paper notebooks, Smyth-sewn binding with vegetable ink ruling.",
+      "points": 50,
+      "stock": 38,
+      "image_icon": "notebook",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-002",
+      "name": "Plantable Seed Pencils & Pens Set (10 Pcs)",
+      "category": "Stationery",
+      "description": "Made from recycled newspaper with seed capsules (Basil, Tomato, Marigold) embedded at the tip.",
+      "points": 35,
+      "stock": 60,
+      "image_icon": "pencil",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-003",
+      "name": "Thermal Insulated Stainless Steel Bottle (750ml)",
+      "category": "Daily Essentials",
+      "description": "Double-walled food grade SUS304 insulated flask. Keeps cold 24 hrs, hot 12 hrs. Zero plastic.",
+      "points": 120,
+      "stock": 25,
+      "image_icon": "bottle",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-004",
+      "name": "Heavy-Duty Organic Jute Tote Bags (Set of 2)",
+      "category": "Daily Essentials",
+      "description": "Biodegradable hand-stitched jute bags with reinforced cotton handles. Supports up to 15 kg grocery load.",
+      "points": 40,
+      "stock": 80,
+      "image_icon": "bag",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-005",
+      "name": "Bamboo Household Essentials Kit",
+      "category": "Household",
+      "description": "Includes 4 biodegradable bamboo charcoal toothbrushes, 1 organic dish brush, and 2 bamboo loofahs.",
+      "points": 60,
+      "stock": 30,
+      "image_icon": "bamboo",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    },
+    {
+      "id": "prod-007",
+      "name": "Native Medicinal Sapling Grow Kit (Neem & Tulsi)",
+      "category": "Green Living",
+      "description": "Two indigenous saplings with biodegradable coco-peat pots, organic vermicompost, and guide.",
+      "points": 45,
+      "stock": 50,
+      "image_icon": "plant",
+      "active": true,
+      "created_at": "2026-11-29T20:20:56.568Z"
+    }
+  ],
   "redemptions": [],
   "schools": [],
   "teams": [],
   "students": [],
   "evaluations": [],
   "prizes": [],
-  "notifications": [],
+  "notifications": [
+    {
+      "id": "notif-f2ffa9fa",
+      "user_id": "usr-admin-yash",
+      "title": "Community Cleanliness Initiative",
+      "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
+      "type": "announcement",
+      "related_id": "ann-1795983786977",
+      "read": false,
+      "created_at": "2026-11-29T20:23:06.981Z"
+    },
+    {
+      "id": "notif-50a40afa",
+      "user_id": "usr-admin-kshitij",
+      "title": "Community Cleanliness Initiative",
+      "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
+      "type": "announcement",
+      "related_id": "ann-1795983786977",
+      "read": false,
+      "created_at": "2026-11-29T20:23:06.979Z"
+    },
+    {
+      "id": "notif-f97fb9d7",
+      "user_id": "b3a787c7-cca6-4d24-bdf5-7134dd88bbd2",
+      "title": "Waste Request Submitted",
+      "message": "Your request REQ-2026-001 for 55 kg of Heuw has been routed to Central Municipal Dispatch.",
+      "type": "request",
+      "related_id": "REQ-2026-001",
+      "read": false,
+      "created_at": "2026-11-29T20:11:14.642Z"
+    }
+  ],
   "audit_logs": [
+    {
+      "id": "aud-e7242b83",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "ANNOUNCEMENT_BROADCAST",
+      "details": "Broadcasted announcement \"Community Cleanliness Initiative\" to all",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:23:06.982Z"
+    },
+    {
+      "id": "aud-3de50ad7",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "USER_DELETED_BY_ADMIN",
+      "details": "Deleted account Kshamta rani pawar (kshamtaranipawar@gmail.com)",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:12:03.703Z"
+    },
+    {
+      "id": "aud-2a7ff17e",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "RECORD_DELETED",
+      "details": "Deleted record REQ-2026-001",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:11:58.075Z"
+    },
+    {
+      "id": "aud-9bc2dde1",
+      "actor_id": "b3a787c7-cca6-4d24-bdf5-7134dd88bbd2",
+      "actor_name": "Kshamta rani pawar",
+      "action": "WASTE_REQUEST_SUBMITTED",
+      "details": "Submitted REQ-2026-001 (55 kg Non-Agricultural Waste) -> Routed to Central Municipal Dispatch",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:11:14.644Z"
+    },
+    {
+      "id": "aud-0be0be5c",
+      "actor_id": "b3a787c7-cca6-4d24-bdf5-7134dd88bbd2",
+      "actor_name": "Kshamta rani pawar",
+      "action": "USER_REGISTERED",
+      "details": "Registered new account (citizen)",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:10:04.970Z"
+    },
+    {
+      "id": "aud-28ec64e0",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "PASSWORD_CHANGE_SUCCESS",
+      "details": "Account password successfully updated.",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:06:33.061Z"
+    },
+    {
+      "id": "aud-4c77a4ce",
+      "actor_id": "usr-admin-kshitij",
+      "actor_name": "Kshitij Pawar",
+      "action": "USER_LOGIN",
+      "details": "Logged in via kshitij6109@gmail.com",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:05:25.888Z"
+    },
+    {
+      "id": "aud-bf683313",
+      "actor_id": "usr-admin-yash",
+      "actor_name": "Yash Arjunwar",
+      "action": "USER_LOGIN",
+      "details": "Logged in via arjunwaryash@gmail.com",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:05:12.788Z"
+    },
+    {
+      "id": "aud-bcdc3c74",
+      "actor_id": "usr-admin-yash",
+      "actor_name": "Yash Arjunwar",
+      "action": "PASSWORD_CHANGE_SUCCESS",
+      "details": "Account password successfully updated.",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:00:37.830Z"
+    },
+    {
+      "id": "aud-f3fcd68d",
+      "actor_id": "usr-admin-yash",
+      "actor_name": "Yash Arjunwar",
+      "action": "USER_LOGIN",
+      "details": "Logged in via arjunwaryash@gmail.com",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T19:57:42.949Z"
+    },
     {
       "id": "aud-6eee6a06",
       "actor_id": "usr-admin-yash",
@@ -263,7 +495,18 @@
   },
   "student_activities": [],
   "parent_student_links": [],
-  "announcements": [],
+  "announcements": [
+    {
+      "id": "ann-1795983786977",
+      "title": "Community Cleanliness Initiative",
+      "body": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
+      "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
+      "date": "2026-11-29",
+      "target_role": "all",
+      "created_by": "Kshitij Pawar",
+      "created_at": "2026-11-29T20:23:06.977Z"
+    }
+  ],
   "gallery": [],
   "milestones": [],
   "achievements": [],

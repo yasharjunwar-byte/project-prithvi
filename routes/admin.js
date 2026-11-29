@@ -649,4 +649,126 @@ router.put('/settings', (req, res) => {
   return res.json({ success: true, message: 'Settings saved.', settings: updated });
 });
 
+// ==========================================
+// 12. PLATFORM ANNOUNCEMENTS & BROADCAST
+// ==========================================
+router.get('/announcements', (req, res) => {
+  const list = db.getAll('announcements') || [];
+  list.sort((a, b) => new Date(b.created_at || b.date) - new Date(a.created_at || a.date));
+  return res.json({ success: true, announcements: list });
+});
+
+router.post('/broadcast', (req, res) => {
+  try {
+    const { title, message, target_role } = req.body;
+    if (!message || !message.trim()) {
+      return res.status(400).json({ success: false, message: 'Announcement message is required.' });
+    }
+
+    const annTitle = title && title.trim() ? title.trim() : 'Official Platform Announcement';
+    const role = target_role || 'all';
+
+    const newAnnouncement = {
+      id: 'ann-' + Date.now(),
+      title: annTitle,
+      body: message.trim(),
+      message: message.trim(),
+      date: new Date().toISOString().split('T')[0],
+      target_role: role,
+      created_by: req.user.full_name || 'Administration',
+      created_at: new Date().toISOString()
+    };
+
+    // Insert into announcements
+    db.insert('announcements', newAnnouncement);
+
+    // Push notification to targeted users
+    const users = db.getAll('users');
+    users.forEach(u => {
+      if (role === 'all' || u.role === role) {
+        db.addNotification(u.id, annTitle, message.trim(), 'announcement', newAnnouncement.id);
+      }
+    });
+
+    db.audit(req.user.id, req.user.full_name || 'Admin', 'ANNOUNCEMENT_BROADCAST', `Broadcasted announcement "${annTitle}" to ${role}`);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Official announcement broadcasted successfully!',
+      announcement: newAnnouncement
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to broadcast announcement: ' + err.message });
+  }
+});
+
+router.delete('/announcements/:id', (req, res) => {
+  const item = db.getById('announcements', req.params.id);
+  if (!item) {
+    return res.status(404).json({ success: false, message: 'Announcement not found.' });
+  }
+  db.delete('announcements', req.params.id);
+  db.audit(req.user.id, req.user.full_name || 'Admin', 'DELETE_ANNOUNCEMENT', `Deleted announcement: ${item.title}`);
+  return res.json({ success: true, message: 'Announcement deleted successfully.' });
+});
+
+// ==========================================
+// 13. REWARDS PRODUCTS MANAGEMENT
+// ==========================================
+router.get('/products', (req, res) => {
+  const products = db.getAll('products') || [];
+  return res.json({ success: true, products });
+});
+
+router.post('/products', (req, res) => {
+  const { name, category, description, points, stock, image_icon, active } = req.body;
+  if (!name || !points) {
+    return res.status(400).json({ success: false, message: 'Name and points are required.' });
+  }
+
+  const newProd = {
+    id: 'prod-' + Date.now(),
+    name: name.trim(),
+    category: category || 'General',
+    description: description || '',
+    points: parseInt(points, 10),
+    stock: parseInt(stock || 0, 10),
+    image_icon: image_icon || 'box',
+    active: active !== false,
+    created_at: new Date().toISOString()
+  };
+
+  db.insert('products', newProd);
+  db.audit(req.user.id, req.user.full_name || 'Admin', 'ADD_PRODUCT', `Added reward product: ${newProd.name}`);
+  return res.status(201).json({ success: true, message: 'Product added successfully.', product: newProd });
+});
+
+router.put('/products/:id', (req, res) => {
+  const existing = db.getById('products', req.params.id);
+  if (!existing) {
+    return res.status(404).json({ success: false, message: 'Product not found.' });
+  }
+
+  const updated = db.update('products', req.params.id, {
+    ...req.body,
+    points: req.body.points !== undefined ? parseInt(req.body.points, 10) : existing.points,
+    stock: req.body.stock !== undefined ? parseInt(req.body.stock, 10) : existing.stock,
+    updated_at: new Date().toISOString()
+  });
+
+  db.audit(req.user.id, req.user.full_name || 'Admin', 'UPDATE_PRODUCT', `Updated reward product: ${existing.name}`);
+  return res.json({ success: true, message: 'Product updated successfully.', product: updated });
+});
+
+router.delete('/products/:id', (req, res) => {
+  const existing = db.getById('products', req.params.id);
+  if (!existing) {
+    return res.status(404).json({ success: false, message: 'Product not found.' });
+  }
+
+  db.delete('products', req.params.id);
+  db.audit(req.user.id, req.user.full_name || 'Admin', 'DELETE_PRODUCT', `Deleted reward product: ${existing.name}`);
+  return res.json({ success: true, message: 'Product deleted successfully.' });
+});
+
 module.exports = router;

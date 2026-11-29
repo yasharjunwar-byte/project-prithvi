@@ -6,7 +6,7 @@ const router = express.Router();
 
 // GET /api/notifications
 router.get('/', requireAuth, (req, res) => {
-  const userNotifs = db.filter('notifications', n => n.user_id === req.user.id);
+  const userNotifs = db.filter('notifications', n => n.user_id === req.user.id || n.user_id === 'all');
   userNotifs.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   const unreadCount = userNotifs.filter(n => !n.read).length;
 
