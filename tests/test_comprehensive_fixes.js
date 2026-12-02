@@ -268,6 +268,68 @@ async function runTests() {
     const prodRes = await request({ path: '/api/rewards/store', method: 'GET' });
     assert('Rewards Store includes chocolates', prodRes.body.products.some(p => p.name.toLowerCase().includes('chocolate')));
 
+    console.log('\n--- 7. Maharashi Vidya Mandir Students, Phone Login & OTP Email Change ---');
+    const loginPhone1 = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: '9669432234',
+      password: 'vyas9204'
+    });
+    assert('Student Aayush Patidar logs in via phone & vyas9204', loginPhone1.status === 200 && loginPhone1.body.user.full_name === 'Aayush Patidar' && loginPhone1.body.user.school_name === 'Maharashi Vidya Mandir School Balaghat');
+
+    const loginPhoneIntl = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: '+91 7000655514',
+      password: 'vyas9226'
+    });
+    assert('Student Jayshri Nagpure logs in via +91 phone & vyas9226', loginPhoneIntl.status === 200 && loginPhoneIntl.body.user.section === 'Vyas' && loginPhoneIntl.body.user.email_is_temporary === true);
+
+    const aayushToken = loginPhone1.body.token;
+    const wrongPhoneOtp = await request({
+      path: '/api/auth/request-email-otp',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${aayushToken}` }
+    }, { phone: '9999999999', new_email: 'aayush.patidar.real@gmail.com' });
+    assert('Mismatched phone number rejected for email OTP (400)', wrongPhoneOtp.status === 400);
+
+    const dupEmailOtp = await request({
+      path: '/api/auth/request-email-otp',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${aayushToken}` }
+    }, { phone: '9669432234', new_email: 'kshitij6109@gmail.com' });
+    assert('Existing email rejected for email OTP (409)', dupEmailOtp.status === 409);
+
+    const reqOtpRes = await request({
+      path: '/api/auth/request-email-otp',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${aayushToken}` }
+    }, { phone: '9669432234', new_email: 'aayush.patidar.real@gmail.com' });
+    assert('Request email change OTP succeeds with 6-digit OTP', reqOtpRes.status === 200 && /^\d{6}$/.test(reqOtpRes.body.demo_otp));
+
+    const meRes = await request({
+      path: '/api/auth/me',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${aayushToken}` }
+    });
+    assert('Sanitized user profile strips email_change_otp hash', meRes.status === 200 && meRes.body.user.email_change_otp === undefined);
+
+    const badOtpVerify = await request({
+      path: '/api/auth/verify-email-otp',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${aayushToken}` }
+    }, { otp: '000000', new_email: 'aayush.patidar.real@gmail.com' });
+    assert('Wrong OTP rejected on verify-email-otp (400)', badOtpVerify.status === 400);
+
+    const okOtpVerify = await request({
+      path: '/api/auth/verify-email-otp',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${aayushToken}` }
+    }, { otp: reqOtpRes.body.demo_otp, new_email: 'aayush.patidar.real@gmail.com' });
+    assert('Valid OTP updates email and clears temporary flag', okOtpVerify.status === 200 && okOtpVerify.body.user.email === 'aayush.patidar.real@gmail.com' && okOtpVerify.body.user.email_is_temporary === false && !!okOtpVerify.body.token);
+
+    const loginNewEmail = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: 'aayush.patidar.real@gmail.com',
+      password: 'vyas9204'
+    });
+    assert('Student can log in with newly OTP-verified email', loginNewEmail.status === 200 && loginNewEmail.body.user.id === loginPhone1.body.user.id);
+
   } finally {
     // Restore original clean production database snapshot so zero test data persists
     fs.writeFileSync(dbPath, originalDbSnapshot, 'utf8');

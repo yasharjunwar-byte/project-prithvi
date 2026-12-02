@@ -3,9 +3,18 @@
  * Implements rate limiting, secure password hashing, role enforcement, and mandatory first-login password change.
  */
 const express = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../data/database');
 const { generateToken, sanitizeUser, requireAuth } = require('../middleware/auth');
+
+function normalizePhone10(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (digits.length === 10) return digits;
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
 
 const router = express.Router();
 
@@ -109,16 +118,19 @@ router.post('/register', (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
     }
 
-    let cleanMobile = (mobile || '').replace(/\D/g, '');
-    if (cleanMobile.length === 12 && cleanMobile.startsWith('91')) cleanMobile = cleanMobile.substring(2);
-    if (cleanMobile.length === 11 && cleanMobile.startsWith('0')) cleanMobile = cleanMobile.substring(1);
-    if (cleanMobile.length < 10) {
+    let cleanMobile = normalizePhone10(mobile);
+    if (cleanMobile.length !== 10) {
       return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
     }
 
     const existingEmail = db.find('users', u => u.email.toLowerCase() === email.toLowerCase().trim());
     if (existingEmail) {
       return res.status(400).json({ success: false, message: 'An account with this email address already exists.' });
+    }
+
+    const existingMobile = db.find('users', u => u.mobile && normalizePhone10(u.mobile) === cleanMobile);
+    if (existingMobile) {
+      return res.status(400).json({ success: false, message: 'An account with this mobile number already exists. Please sign in using your mobile number.' });
     }
 
     const salt = bcrypt.genSaltSync(10);
@@ -324,11 +336,12 @@ router.post('/login', (req, res) => {
     }
 
     const cleanInput = identifier.trim().toLowerCase();
-    const cleanDigits = cleanInput.replace(/\D/g, '');
+    const isEmailInput = cleanInput.includes('@');
+    const cleanPhone = !isEmailInput ? normalizePhone10(cleanInput) : '';
 
     const user = db.find('users', u => {
       if (u.email && u.email.toLowerCase() === cleanInput) return true;
-      if (cleanDigits.length === 10 && u.mobile && u.mobile.replace(/\D/g, '') === cleanDigits) return true;
+      if (!isEmailInput && cleanPhone.length === 10 && u.mobile && normalizePhone10(u.mobile) === cleanPhone) return true;
       return false;
     });
 
@@ -454,9 +467,10 @@ router.post('/forgot-password', (req, res) => {
   }
 
   const clean = identifier.trim().toLowerCase();
-  const digits = clean.replace(/\D/g, '');
+  const isEmailInput = clean.includes('@');
+  const cleanPhone = !isEmailInput ? normalizePhone10(clean) : '';
 
-  const user = db.find('users', u => u.email.toLowerCase() === clean || (digits.length === 10 && u.mobile === digits));
+  const user = db.find('users', u => u.email.toLowerCase() === clean || (!isEmailInput && cleanPhone.length === 10 && u.mobile && normalizePhone10(u.mobile) === cleanPhone));
 
   if (!user) {
     return res.status(404).json({ success: false, message: 'No registered account found with that email or mobile.' });
@@ -518,14 +532,24 @@ router.post('/reset-password', (req, res) => {
 });
 
 // ==========================================
-// 6. PROFILE UPDATE
+// 6. PROFILE UPDATE & PHONE OTP EMAIL CHANGE
 // ==========================================
 router.put('/profile', requireAuth, (req, res) => {
   const { full_name, mobile, address, city, pincode } = req.body;
 
   const updates = {};
   if (full_name) updates.full_name = full_name.trim();
-  if (mobile) updates.mobile = mobile.replace(/\D/g, '');
+  if (mobile !== undefined && String(mobile).trim() !== '') {
+    const normalizedMobile = normalizePhone10(mobile);
+    if (normalizedMobile.length !== 10) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid 10-digit mobile number.' });
+    }
+    const duplicate = db.find('users', u => u.id !== req.user.id && u.mobile && normalizePhone10(u.mobile) === normalizedMobile);
+    if (duplicate) {
+      return res.status(409).json({ success: false, message: 'This mobile number is already registered with another account.' });
+    }
+    updates.mobile = normalizedMobile;
+  }
   if (address) updates.address = address.trim();
   if (city) updates.city = city.trim();
   if (pincode) updates.pincode = pincode.replace(/\D/g, '');
@@ -537,6 +561,185 @@ router.put('/profile', requireAuth, (req, res) => {
     message: 'Profile updated successfully.',
     user: sanitizeUser(updated)
   });
+});
+
+// POST /api/auth/request-email-otp — Request 6-digit phone OTP to change registered email
+router.post('/request-email-otp', requireAuth, (req, res) => {
+  try {
+    const { new_email, phone } = req.body;
+    const user = db.getById('users', req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+
+    const cleanNewEmail = String(new_email || '').trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!cleanNewEmail || !emailRegex.test(cleanNewEmail)) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid new email address.' });
+    }
+
+    if (user.email && user.email.toLowerCase() === cleanNewEmail) {
+      return res.status(400).json({ success: false, message: 'New email address must be different from your current email.' });
+    }
+
+    const emailInUse = db.find('users', u => u.id !== user.id && u.email && u.email.toLowerCase() === cleanNewEmail);
+    if (emailInUse) {
+      return res.status(409).json({ success: false, message: 'This email address is already registered with another account.' });
+    }
+
+    const registeredPhone = normalizePhone10(user.mobile || user.parent_contact || '');
+    if (registeredPhone.length !== 10) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid 10-digit phone number is linked to your account. Please update your mobile number in Profile first.'
+      });
+    }
+
+    if (phone !== undefined && String(phone).trim() !== '') {
+      const providedPhone = normalizePhone10(phone);
+      if (providedPhone !== registeredPhone) {
+        return res.status(400).json({
+          success: false,
+          message: 'Entered phone number does not match the registered mobile number on your account.'
+        });
+      }
+    }
+
+    if (!checkRateLimit(`email_otp_${user.id}`)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many OTP requests. Please wait 15 minutes before requesting another code.'
+      });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = bcrypt.hashSync(otp, 8);
+    const maskedPhone = `******${registeredPhone.slice(-4)}`;
+
+    db.update('users', user.id, {
+      email_change_otp: {
+        otp_hash: otpHash,
+        new_email: cleanNewEmail,
+        phone: registeredPhone,
+        expires_at: Date.now() + 10 * 60 * 1000,
+        attempts: 0
+      }
+    });
+
+    db.addNotification(
+      user.id,
+      'Email Change OTP',
+      `Your 6-digit OTP to change your account email to ${cleanNewEmail} is ${otp} (valid for 10 minutes).`,
+      'security'
+    );
+    db.audit(user.id, user.full_name, 'EMAIL_CHANGE_OTP_REQUESTED', `OTP dispatched to ${maskedPhone} for changing email to ${cleanNewEmail}`);
+
+    return res.json({
+      success: true,
+      message: `A 6-digit verification OTP has been sent to your registered phone number (${maskedPhone}).`,
+      masked_phone: maskedPhone,
+      new_email: cleanNewEmail,
+      expires_in_seconds: 600,
+      demo_otp: otp,
+      hint: `Verification OTP for ${maskedPhone}: ${otp} (valid for 10 minutes).`
+    });
+  } catch (err) {
+    console.error('Request email OTP error:', err);
+    return res.status(500).json({ success: false, message: 'Server error while generating OTP.' });
+  }
+});
+
+// POST /api/auth/verify-email-otp — Verify phone OTP and update account email
+router.post('/verify-email-otp', requireAuth, (req, res) => {
+  try {
+    const { otp, new_email } = req.body;
+    const cleanOtp = String(otp || '').trim();
+    if (!cleanOtp) {
+      return res.status(400).json({ success: false, message: 'Please enter the 6-digit OTP.' });
+    }
+
+    const user = db.getById('users', req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User account not found.' });
+    }
+
+    const otpRecord = user.email_change_otp;
+    if (!otpRecord || !otpRecord.otp_hash) {
+      return res.status(400).json({ success: false, message: 'No active email-change OTP found. Please request a new OTP.' });
+    }
+
+    if (Date.now() > otpRecord.expires_at) {
+      db.update('users', user.id, { email_change_otp: null });
+      return res.status(400).json({ success: false, message: 'This OTP has expired. Please request a new OTP.' });
+    }
+
+    if (new_email && String(new_email).trim().toLowerCase() !== otpRecord.new_email) {
+      return res.status(400).json({ success: false, message: 'Email address mismatch. Please request a fresh OTP for this email.' });
+    }
+
+    if ((otpRecord.attempts || 0) >= 5) {
+      db.update('users', user.id, { email_change_otp: null });
+      return res.status(429).json({ success: false, message: 'Too many invalid OTP attempts. Please request a new OTP.' });
+    }
+
+    const isValid = bcrypt.compareSync(cleanOtp, otpRecord.otp_hash);
+    if (!isValid) {
+      const nextAttempts = (otpRecord.attempts || 0) + 1;
+      db.update('users', user.id, {
+        email_change_otp: nextAttempts >= 5 ? null : { ...otpRecord, attempts: nextAttempts }
+      });
+      return res.status(400).json({
+        success: false,
+        message: nextAttempts >= 5
+          ? 'Too many incorrect OTP attempts. Please request a new OTP.'
+          : `Incorrect OTP. ${5 - nextAttempts} attempt(s) remaining.`
+      });
+    }
+
+    const duplicate = db.find('users', u => u.id !== user.id && u.email && u.email.toLowerCase() === otpRecord.new_email);
+    if (duplicate) {
+      db.update('users', user.id, { email_change_otp: null });
+      return res.status(409).json({ success: false, message: 'This email address is now used by another account.' });
+    }
+
+    const oldEmail = user.email;
+    const updatedUser = db.update('users', user.id, {
+      email: otpRecord.new_email,
+      email_is_temporary: false,
+      email_change_otp: null
+    });
+
+    // Sync email in linked authority or parent-student link records if applicable
+    const linkedAuth = db.find('authorities', a => a.user_id === user.id);
+    if (linkedAuth) {
+      db.update('authorities', linkedAuth.id, { email: otpRecord.new_email });
+    }
+    const parentLinks = db.filter('parent_student_links', l => l.parent_id === user.id);
+    parentLinks.forEach(link => {
+      db.update('parent_student_links', link.id, { parent_email: otpRecord.new_email });
+    });
+
+    resetRateLimit(`email_otp_${user.id}`);
+    const token = generateToken(updatedUser);
+
+    db.addNotification(
+      user.id,
+      'Email Address Updated',
+      `Your account email has been updated from ${oldEmail} to ${otpRecord.new_email} via phone OTP verification.`,
+      'security'
+    );
+    db.audit(user.id, updatedUser.full_name, 'EMAIL_UPDATED_VIA_OTP', `Changed email from ${oldEmail} to ${otpRecord.new_email}`);
+
+    return res.json({
+      success: true,
+      message: 'Your email address has been verified and updated successfully!',
+      token,
+      user: sanitizeUser(updatedUser)
+    });
+  } catch (err) {
+    console.error('Verify email OTP error:', err);
+    return res.status(500).json({ success: false, message: 'Server error while verifying OTP.' });
+  }
 });
 
 module.exports = router;

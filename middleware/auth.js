@@ -17,7 +17,7 @@ function generateToken(user) {
 
 function sanitizeUser(user) {
   if (!user) return null;
-  const { password_hash, ...safe } = user;
+  const { password_hash, email_change_otp, ...safe } = user;
   const xpLevel = db.getXpLevel(safe.xp || 0);
   return {
     ...safe,

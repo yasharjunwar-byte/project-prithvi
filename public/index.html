@@ -1208,7 +1208,7 @@
         </section>
 
         <section id="panel-profile" class="view-panel" style="display:none;">
-          <div class="prithvi-card">
+          <div class="prithvi-card" style="margin-bottom:20px;">
             <h2 style="font-size:1.4rem; font-weight:800; margin-bottom:16px;">My Profile &amp; Contact Details</h2>
             <form id="form-profile-update" onsubmit="handleProfileUpdate(event)">
               <div class="form-grid">
@@ -1217,11 +1217,12 @@
                   <input type="text" id="prof-name" class="form-input" required />
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Email</label>
-                  <input type="email" id="prof-email" class="form-input" disabled style="opacity:0.6;" />
+                  <label class="form-label">Email <span id="prof-email-temp-badge" style="display:none; background:rgba(245,158,11,0.18); color:#f59e0b; padding:2px 8px; border-radius:99px; font-size:0.7rem; font-weight:700; margin-left:6px;">Temporary Email</span></label>
+                  <input type="email" id="prof-email" class="form-input" disabled style="opacity:0.75;" />
+                  <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Use the Phone OTP section below to change your email address.</div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Mobile</label>
+                  <label class="form-label">Mobile (used for Login &amp; OTP)</label>
                   <input type="text" id="prof-mobile" class="form-input" required maxlength="10" />
                 </div>
                 <div class="form-group">
@@ -1239,6 +1240,43 @@
               </div>
               <div style="margin-top:20px;">
                 <button type="submit" class="btn-primary">Save Changes</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- CHANGE EMAIL VIA PHONE OTP -->
+          <div class="prithvi-card" id="card-email-otp">
+            <h3 class="card-title" style="margin-bottom:6px;">📧 Change Email via Phone Number OTP</h3>
+            <p class="card-subtitle" style="margin-bottom:16px;">Any user with a temporary or old email can verify a 6-digit OTP on their registered mobile number to set a permanent email address.</p>
+
+            <form id="form-request-email-otp" onsubmit="handleRequestEmailOtp(event)">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Registered Mobile Number *</label>
+                  <input type="text" id="otp-phone-confirm" class="form-input" placeholder="10-digit registered mobile" maxlength="13" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">New Email Address *</label>
+                  <input type="email" id="otp-new-email" class="form-input" placeholder="Enter your real email address" required />
+                </div>
+              </div>
+              <div style="margin-top:12px;">
+                <button type="submit" class="btn-primary">📲 Send 6-Digit OTP to Phone</button>
+              </div>
+            </form>
+
+            <div id="email-otp-notice" style="display:none; margin-top:16px; padding:12px 16px; border-radius:var(--radius-sm); background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); color:var(--text-main); font-size:0.86rem;"></div>
+
+            <form id="form-verify-email-otp" onsubmit="handleVerifyEmailOtp(event)" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--border-subtle);">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Enter 6-Digit OTP *</label>
+                  <input type="text" id="otp-code-input" class="form-input" placeholder="e.g. 123456" maxlength="6" required />
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;">
+                <button type="submit" class="btn-primary">✅ Verify OTP &amp; Update Email</button>
+                <button type="button" class="btn-secondary" onclick="resetEmailOtpFlow()">Cancel / Re-enter</button>
               </div>
             </form>
           </div>

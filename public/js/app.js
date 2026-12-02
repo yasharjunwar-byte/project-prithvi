@@ -257,8 +257,14 @@ function updateUserUI() {
   const profEmail = document.getElementById('prof-email');
   if (profEmail) profEmail.value = u.email || '';
 
+  const tempBadge = document.getElementById('prof-email-temp-badge');
+  if (tempBadge) tempBadge.style.display = u.email_is_temporary ? 'inline-block' : 'none';
+
   const profMobile = document.getElementById('prof-mobile');
   if (profMobile) profMobile.value = u.mobile || '';
+
+  const otpPhone = document.getElementById('otp-phone-confirm');
+  if (otpPhone && !otpPhone.value) otpPhone.value = u.mobile || u.parent_contact || '';
 
   const profAddress = document.getElementById('prof-address');
   if (profAddress) profAddress.value = u.address || '';
@@ -3810,6 +3816,80 @@ async function handleProfileUpdate(e) {
   }
 }
 
+let pendingOtpNewEmail = null;
+
+async function handleRequestEmailOtp(e) {
+  e.preventDefault();
+  const phone = document.getElementById('otp-phone-confirm')?.value.trim();
+  const new_email = document.getElementById('otp-new-email')?.value.trim();
+  if (!new_email) return showToast('Please enter your new email address', 'error');
+
+  try {
+    const res = await api('/api/auth/request-email-otp', {
+      method: 'POST',
+      body: JSON.stringify({ phone, new_email })
+    });
+    pendingOtpNewEmail = res.new_email || new_email.toLowerCase();
+
+    const notice = document.getElementById('email-otp-notice');
+    if (notice) {
+      notice.style.display = 'block';
+      notice.innerHTML = `
+        <strong>📲 OTP Sent to ${escapeHtml(res.masked_phone || 'Registered Phone')}</strong><br/>
+        <span>${escapeHtml(res.hint || res.message)}</span>
+      `;
+    }
+    const verifyForm = document.getElementById('form-verify-email-otp');
+    if (verifyForm) verifyForm.style.display = 'block';
+    const otpInput = document.getElementById('otp-code-input');
+    if (otpInput) { otpInput.value = ''; otpInput.focus(); }
+
+    showToast(res.message, 'success');
+    loadNotifications();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function handleVerifyEmailOtp(e) {
+  e.preventDefault();
+  const otp = document.getElementById('otp-code-input')?.value.trim();
+  const new_email = pendingOtpNewEmail || document.getElementById('otp-new-email')?.value.trim();
+  if (!otp) return showToast('Please enter the 6-digit OTP', 'error');
+
+  try {
+    const res = await api('/api/auth/verify-email-otp', {
+      method: 'POST',
+      body: JSON.stringify({ otp, new_email })
+    });
+    if (res.token) {
+      STATE.token = res.token;
+      if (localStorage.getItem('prithvi_token') !== null) {
+        localStorage.setItem('prithvi_token', res.token);
+      }
+    }
+    STATE.user = res.user;
+    updateUserUI();
+    resetEmailOtpFlow();
+    showToast(res.message, 'success');
+    loadNotifications();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function resetEmailOtpFlow() {
+  pendingOtpNewEmail = null;
+  const notice = document.getElementById('email-otp-notice');
+  if (notice) { notice.style.display = 'none'; notice.innerHTML = ''; }
+  const verifyForm = document.getElementById('form-verify-email-otp');
+  if (verifyForm) verifyForm.style.display = 'none';
+  const otpInput = document.getElementById('otp-code-input');
+  if (otpInput) otpInput.value = '';
+  const newEmailInput = document.getElementById('otp-new-email');
+  if (newEmailInput) newEmailInput.value = '';
+}
+
 async function loadNotifications() {
   if (!STATE.token) return;
   try {
@@ -3873,7 +3953,11 @@ async function loadStudentDashboard() {
       const schoolEl = document.getElementById('stu-school');
       if (schoolEl) schoolEl.textContent = student.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat';
       const classEl = document.getElementById('stu-class');
-      if (classEl) classEl.textContent = `${student.class_name || student.class_grade || 'Class 10'}${student.section || 'A'}`;
+      if (classEl) {
+        const cls = student.class_name || student.class_grade || 'Class 10';
+        const sec = student.section || '';
+        classEl.textContent = sec && !cls.toLowerCase().includes(sec.toLowerCase()) ? `${cls} (${sec})` : cls;
+      }
       const rollEl = document.getElementById('stu-roll');
       if (rollEl) rollEl.textContent = student.roll_number || student.roll_no || '—';
       const xpEl = document.getElementById('stu-xp');
@@ -4296,8 +4380,8 @@ async function loadTeacherRoster() {
 
     tbody.innerHTML = students.map(st => `
       <tr>
-        <td><strong>${st.full_name || st.name}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${st.email}</div></td>
-        <td>${st.class_name || st.class_grade || 'Class 10'}${st.section || 'A'}</td>
+        <td>${escapeHtml(st.full_name || st.name)}<div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(st.email)}</div></td>
+        <td>${(() => { const c = st.class_name || st.class_grade || 'Class 10'; const s = st.section || ''; return escapeHtml(s && !c.toLowerCase().includes(s.toLowerCase()) ? `${c} (${s})` : c); })()}</td>
         <td>${st.roll_number || st.roll_no || '101'}</td>
         <td><span class="status-pill accepted">${st.team_name || 'Green Guardians'}</span></td>
         <td><strong>${st.xp || 0} XP</strong></td>
