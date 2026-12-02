@@ -26,7 +26,7 @@ async function api(path, options = {}) {
   }
 
   try {
-    const res = await fetch(path, { ...options, headers });
+    const res = await fetch(path, { cache: 'no-store', ...options, headers });
     let data;
     const contentType = res.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
@@ -2831,6 +2831,7 @@ async function handleAdminFounderSave(e, founderId) {
     });
     showToast(res.message || 'Founder profile updated successfully', 'success');
     loadAdminFounders();
+    if (typeof loadPublicContent === 'function') loadPublicContent();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -2920,6 +2921,7 @@ async function handleAdminGallerySubmit(e) {
     showToast(res.message || 'Gallery saved', 'success');
     closeAdminGalleryModal();
     loadAdminGallery();
+    if (typeof loadPublicContent === 'function') loadPublicContent();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -3029,6 +3031,7 @@ async function handleAdminMilestoneSubmit(e) {
     }
     closeAdminMilestoneModal();
     loadAdminMilestones();
+    if (typeof loadPublicContent === 'function') loadPublicContent();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -3132,6 +3135,7 @@ async function handleAdminAchievementSubmit(e) {
     }
     closeAdminAchievementModal();
     loadAdminAchievements();
+    if (typeof loadPublicContent === 'function') loadPublicContent();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -3278,6 +3282,8 @@ async function handleAdminSiteContentSave(e) {
       body: JSON.stringify(payload)
     });
     showToast(res.message || 'All website content saved successfully!', 'success');
+    loadAdminSiteContent();
+    if (typeof loadPublicContent === 'function') loadPublicContent();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -3450,6 +3456,7 @@ async function handleAdminSettingsSave(e) {
     });
     showToast(res.message || 'Conversion settings saved', 'success');
     loadAdminSettings();
+    if (typeof loadPublicContent === 'function') loadPublicContent();
   } catch (err) {
     showToast(err.message, 'error');
   }

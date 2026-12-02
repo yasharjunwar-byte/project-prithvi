@@ -1,18 +1,25 @@
 const createApp = require('./app');
 const db = require('./data/database');
 
-db.init();
-
 const app = createApp();
 const PORT = process.env.PORT || 5000;
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`===================================================`);
-    console.log(`🌍 PROJECT PRITHVI SERVER RUNNING ON PORT ${PORT}`);
-    console.log(`🌐 Dashboard URL: http://localhost:${PORT}`);
-    console.log(`===================================================`);
-  });
+  db.initAsync()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`===================================================`);
+        console.log(`🌍 PROJECT PRITHVI SERVER RUNNING ON PORT ${PORT}`);
+        console.log(`🌐 Dashboard URL: http://localhost:${PORT}`);
+        console.log(`===================================================`);
+      });
+    })
+    .catch(err => {
+      console.error('Fatal database initialization error:', err);
+      process.exit(1);
+    });
+} else {
+  db.init();
 }
 
 module.exports = app;

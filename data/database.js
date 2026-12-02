@@ -9,12 +9,18 @@ const { randomUUID } = require('crypto');
 const uuidv4 = () => randomUUID();
 const bcrypt = require('bcryptjs');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DEFAULT_DATA_DIR = path.join(__dirname, '..', 'data');
+const DEFAULT_DB_FILE = path.join(DEFAULT_DATA_DIR, 'prithvi_db.json');
+const DATA_DIR = process.env.PRITHVI_DATA_DIR ? path.resolve(process.env.PRITHVI_DATA_DIR) : DEFAULT_DATA_DIR;
 const DB_FILE = path.join(DATA_DIR, 'prithvi_db.json');
 const TEMP_FILE = path.join(DATA_DIR, 'prithvi_db.json.tmp');
 
 let db = null;
 const requestState = new AsyncLocalStorage();
+let pgPool = null;
+let pgWriteQueue = Promise.resolve();
+let pgDirty = false;
+let lastSaveError = null;
 
 function currentData() {
   return requestState.getStore()?.snapshot ?? db;
@@ -27,8 +33,12 @@ function saveDb() {
     return;
   }
   if (!db) return;
+  lastSaveError = null;
   const data = JSON.stringify(db, null, 2);
   try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
     fs.writeFileSync(TEMP_FILE, data, 'utf8');
     try {
       fs.renameSync(TEMP_FILE, DB_FILE);
@@ -38,7 +48,14 @@ function saveDb() {
       try { if (fs.existsSync(TEMP_FILE)) fs.unlinkSync(TEMP_FILE); } catch (_) {}
     }
   } catch (err) {
+    lastSaveError = err;
     console.error('Failed to save database:', err);
+    if (!pgPool) {
+      throw new Error('Failed to persist database changes to disk: ' + err.message);
+    }
+  }
+  if (pgPool) {
+    pgDirty = true;
   }
 }
 
@@ -303,6 +320,12 @@ function initDb() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
 
+  // If PRITHVI_DATA_DIR points to a fresh mounted disk, seed once from bundled DB without overwriting existing data
+  if (!fs.existsSync(DB_FILE) && DATA_DIR !== DEFAULT_DATA_DIR && fs.existsSync(DEFAULT_DB_FILE)) {
+    fs.copyFileSync(DEFAULT_DB_FILE, DB_FILE);
+    console.log('Seeded initial database onto persistent data directory.');
+  }
+
   if (fs.existsSync(DB_FILE)) {
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
@@ -505,6 +528,119 @@ function initDb() {
 const dbService = {
   init() {
     initDb();
+  },
+
+  async initAsync() {
+    const connStr = process.env.DATABASE_URL;
+    if (!connStr) {
+      initDb();
+      return;
+    }
+
+    const { Pool } = require('pg');
+    const isLocal = /localhost|127\.0\.0\.1/.test(connStr);
+    pgPool = new Pool({
+      connectionString: connStr,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
+      max: 5
+    });
+
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS prithvi_state (
+        id INTEGER PRIMARY KEY,
+        snapshot JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    await pgPool.query(`
+      CREATE TABLE IF NOT EXISTS prithvi_uploads (
+        key TEXT PRIMARY KEY,
+        content_type TEXT NOT NULL,
+        data BYTEA NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+
+    const res = await pgPool.query('SELECT snapshot FROM prithvi_state WHERE id = 1');
+    if (res.rows.length > 0 && res.rows[0].snapshot) {
+      db = typeof res.rows[0].snapshot === 'string'
+        ? JSON.parse(res.rows[0].snapshot)
+        : res.rows[0].snapshot;
+      runMigrations();
+      saveDb();
+      console.log('Database loaded successfully from PostgreSQL.');
+    } else {
+      initDb();
+      await pgPool.query(
+        'INSERT INTO prithvi_state (id, snapshot) VALUES (1, $1::jsonb) ON CONFLICT (id) DO NOTHING',
+        [JSON.stringify(db)]
+      );
+      const recheck = await pgPool.query('SELECT snapshot FROM prithvi_state WHERE id = 1');
+      if (recheck.rows.length > 0 && recheck.rows[0].snapshot) {
+        db = typeof recheck.rows[0].snapshot === 'string'
+          ? JSON.parse(recheck.rows[0].snapshot)
+          : recheck.rows[0].snapshot;
+        runMigrations();
+      }
+      pgDirty = false;
+      console.log('Database initialized and synced to PostgreSQL.');
+    }
+  },
+
+  isPostgresActive() {
+    return !!pgPool;
+  },
+
+  getUploadRootDir() {
+    return process.env.PRITHVI_DATA_DIR
+      ? path.join(DATA_DIR, 'uploads')
+      : path.join(__dirname, '..', 'public', 'uploads');
+  },
+
+  async saveUpload(key, contentType, buffer) {
+    if (!pgPool) return;
+    await pgPool.query(
+      `INSERT INTO prithvi_uploads (key, content_type, data)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (key) DO UPDATE SET content_type = EXCLUDED.content_type, data = EXCLUDED.data`,
+      [key, contentType || 'application/octet-stream', buffer]
+    );
+  },
+
+  async getUpload(key) {
+    if (!pgPool) return null;
+    const res = await pgPool.query('SELECT content_type, data FROM prithvi_uploads WHERE key = $1', [key]);
+    return res.rows[0] || null;
+  },
+
+  async deleteUpload(key) {
+    if (!pgPool) return;
+    await pgPool.query('DELETE FROM prithvi_uploads WHERE key = $1', [key]);
+  },
+
+  async flush() {
+    if (requestState.getStore()) return;
+    if (!pgPool) {
+      if (lastSaveError) throw lastSaveError;
+      return;
+    }
+    if (!pgDirty) return;
+    const serialized = JSON.stringify(db);
+    pgDirty = false;
+    pgWriteQueue = pgWriteQueue.then(() =>
+      pgPool.query(
+        `INSERT INTO prithvi_state (id, snapshot, updated_at)
+         VALUES (1, $1::jsonb, NOW())
+         ON CONFLICT (id) DO UPDATE SET snapshot = EXCLUDED.snapshot, updated_at = NOW()`,
+        [serialized]
+      )
+    );
+    try {
+      await pgWriteQueue;
+    } catch (err) {
+      pgDirty = true;
+      throw err;
+    }
   },
 
   withSnapshot(state, callback) {

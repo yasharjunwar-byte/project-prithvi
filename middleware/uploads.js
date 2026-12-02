@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { AsyncLocalStorage } = require('node:async_hooks');
-const multer = require('multer');
+const db = require('../data/database');
 const uploadContexts = new WeakMap();
 
 function uploadSection(req) {
@@ -18,33 +18,63 @@ function uploadMiddleware(parser) {
   };
 }
 
-function uploadStorage(prefix, sectionFor = () => '') {
-  const disk = multer.diskStorage({
-    destination(req, file, done) {
-      const directory = path.join(__dirname, '..', 'public', 'uploads', sectionFor(req));
-      fs.mkdir(directory, { recursive: true }, error => done(error, directory));
-    },
-    filename(req, file, done) {
-      done(null, `${prefix}-${randomUUID()}${path.extname(file.originalname).toLowerCase() || '.jpg'}`);
-    }
+function streamToBuffer(stream) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    stream.on('data', chunk => chunks.push(chunk));
+    stream.on('end', () => resolve(Buffer.concat(chunks)));
+    stream.on('error', reject);
   });
+}
 
+function uploadStorage(prefix, sectionFor = () => '') {
   return {
     _handleFile(req, file, done) {
       const store = req.app.locals.uploadStore;
       const section = sectionFor(req);
-      if (!store) {
-        return disk._handleFile(req, file, (error, result) => {
-          if (error) return done(error);
-          done(null, { ...result, key: [section, result.filename].filter(Boolean).join('/') });
-        });
+      if (store) {
+        return uploadContexts.get(req)(store.save, file, prefix, section).then(result => done(null, result), done);
       }
-      uploadContexts.get(req)(store.save, file, prefix, section).then(result => done(null, result), done);
+
+      const ext = path.extname(file.originalname || '').toLowerCase() || '.jpg';
+      const filename = `${prefix}-${randomUUID()}${ext}`;
+      const key = [section, filename].filter(Boolean).join('/');
+      const uploadDir = path.join(db.getUploadRootDir(), section);
+      const targetPath = path.join(uploadDir, filename);
+
+      streamToBuffer(file.stream)
+        .then(async buffer => {
+          fs.mkdirSync(uploadDir, { recursive: true });
+          fs.writeFileSync(targetPath, buffer);
+          if (db.isPostgresActive()) {
+            await db.saveUpload(key, file.mimetype, buffer);
+          }
+          done(null, {
+            destination: uploadDir,
+            filename,
+            path: targetPath,
+            size: buffer.length,
+            key
+          });
+        })
+        .catch(done);
     },
     _removeFile(req, file, done) {
       const store = req.app.locals.uploadStore;
-      if (!store) return disk._removeFile(req, file, done);
-      uploadContexts.get(req)(store.remove, file.key).then(() => done(null), done);
+      if (store) {
+        return uploadContexts.get(req)(store.remove, file.key).then(() => done(null), done);
+      }
+      Promise.resolve()
+        .then(async () => {
+          if (file.path && fs.existsSync(file.path)) {
+            fs.unlinkSync(file.path);
+          }
+          if (file.key && db.isPostgresActive()) {
+            await db.deleteUpload(file.key);
+          }
+          done(null);
+        })
+        .catch(done);
     }
   };
 }
