@@ -19,17 +19,33 @@ const upload = multer({
 router.get('/overview', (req, res) => {
   const schools = db.getAll('schools');
   const teams = db.getAll('teams');
-  const students = db.getAll('students');
+  const studentUsers = db.filter('users', u => u.role === 'student');
+  const extraStudents = db.getAll('students');
   const evaluations = db.getAll('evaluations');
   const prizes = db.getAll('prizes');
 
   return res.json({
     success: true,
     school: schools[0] || null,
-    teams: teams.map(t => ({
-      ...t,
-      members: students.filter(s => s.team_id === t.id)
-    })),
+    schools,
+    teams: teams.map(t => {
+      const uMembers = studentUsers.filter(u => u.team_id === t.id).map(u => ({
+        id: u.id,
+        name: u.full_name,
+        school_name: u.school_name,
+        class_grade: u.class_grade,
+        section: u.section,
+        roll_no: u.roll_no,
+        team_id: u.team_id
+      }));
+      const legacyMembers = extraStudents.filter(s => s.team_id === t.id);
+      const totalMembers = uMembers.length + legacyMembers.length;
+      return {
+        ...t,
+        members_count: totalMembers || t.members_count || 0,
+        members: [...uMembers, ...legacyMembers]
+      };
+    }),
     total_evaluations: evaluations.length,
     prizes
   });
@@ -224,7 +240,7 @@ router.get('/monthly-standings', (req, res) => {
       team_key: team.team_key,
       team_name: team.name,
       leader_name: team.leader_name,
-      members_count: team.members_count,
+      members_count: db.filter('users', u => u.role === 'student' && u.team_id === team.id).length || team.members_count || 0,
       theme_color: team.theme_color,
       week_scores: weekScores,
       evaluations_count: teamEvals.length,
@@ -379,6 +395,8 @@ const handleStudentsList = (req, res) => {
       full_name: s.full_name,
       email: s.email,
       mobile: s.mobile,
+      school_name: s.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat',
+      address: s.address || 'Balaghat',
       class_name: s.class_name || s.class_grade || 'Class 10',
       class_grade: s.class_grade || 'Class 10',
       section: s.section || 'A',

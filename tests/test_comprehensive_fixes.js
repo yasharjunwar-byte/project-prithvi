@@ -273,7 +273,7 @@ async function runTests() {
       identifier: '9669432234',
       password: 'vyas9204'
     });
-    assert('Student Aayush Patidar logs in via phone & vyas9204', loginPhone1.status === 200 && loginPhone1.body.user.full_name === 'Aayush Patidar' && loginPhone1.body.user.school_name === 'Maharashi Vidya Mandir School Balaghat');
+    assert('Student Aayush Patidar logs in via phone & vyas9204', loginPhone1.status === 200 && loginPhone1.body.user.full_name === 'Aayush Patidar' && loginPhone1.body.user.school_name === 'Maharashi Vidya Mandir Balaghat' && loginPhone1.body.user.address === 'Maharashi Vidya Mandir Balaghat');
 
     const loginPhoneIntl = await request({ path: '/api/auth/login', method: 'POST' }, {
       identifier: '+91 7000655514',
