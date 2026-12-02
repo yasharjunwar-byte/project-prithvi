@@ -273,7 +273,7 @@ async function runTests() {
       identifier: '9669432234',
       password: 'vyas9204'
     });
-    assert('Student Aayush Patidar logs in via phone & vyas9204', loginPhone1.status === 200 && loginPhone1.body.user.full_name === 'Aayush Patidar' && loginPhone1.body.user.school_name === 'Maharashi Vidya Mandir Balaghat' && loginPhone1.body.user.address === 'Maharashi Vidya Mandir Balaghat');
+    assert('Student Aayush Patidar logs in via phone & vyas9204', loginPhone1.status === 200 && loginPhone1.body.user.full_name === 'Aayush Patidar' && loginPhone1.body.user.school_name === 'Maharishi Vidya Mandir Balaghat' && loginPhone1.body.user.address === 'Maharishi Vidya Mandir Balaghat');
 
     const loginPhoneIntl = await request({ path: '/api/auth/login', method: 'POST' }, {
       identifier: '+91 7000655514',
@@ -329,6 +329,87 @@ async function runTests() {
       password: 'vyas9204'
     });
     assert('Student can log in with newly OTP-verified email', loginNewEmail.status === 200 && loginNewEmail.body.user.id === loginPhone1.body.user.id);
+
+    console.log('\n--- 8. School Sign Up (Optional Contact) & Full Maharishi School Editability ---');
+    const regSchoolOpt = await request({ path: '/api/auth/register', method: 'POST' }, {
+      role: 'school',
+      full_name: 'Model Green Public School',
+      school_name: 'Model Green Public School',
+      email: 'modelgreen@test.org',
+      mobile: '',
+      password: 'Password@123',
+      confirm_password: 'Password@123',
+      address: 'Civil Lines, Balaghat',
+      city: 'Balaghat',
+      pincode: '481001'
+    });
+    assert('School sign up works with optional empty contact (201, pending_approval)', regSchoolOpt.status === 201 && regSchoolOpt.body.user.role === 'school' && regSchoolOpt.body.user.approval_status === 'pending_approval');
+
+    const mvmLogin = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: 'mvmbalaghat@gmail.com',
+      password: 'MvmBalaghat@2026'
+    });
+    assert('Maharishi School logs in via mvmbalaghat@gmail.com', mvmLogin.status === 200 && mvmLogin.body.user.role === 'school' && mvmLogin.body.user.school_id === 'sch-002');
+
+    const mvmToken = mvmLogin.body.token;
+    const mvmRoster = await request({
+      path: '/api/school/students-roster',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    });
+    assert('Maharishi School dashboard shows all 44 students in 4 teams', mvmRoster.status === 200 && mvmRoster.body.students.length === 44 && mvmRoster.body.teams.length === 4);
+
+    const editSchProf = await request({
+      path: '/api/school/profile',
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    }, { name: 'Maharishi Vidya Mandir Balaghat', principal_name: 'Principal Test', phone: '' });
+    assert('School can edit its own profile with optional contact', editSchProf.status === 200 && editSchProf.body.school.principal_name === 'Principal Test');
+
+    const editSchTeam = await request({
+      path: '/api/school/teams/team-mvmb-a',
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    }, { leader_name: 'Jayshri Nagpure' });
+    assert('School can edit its team details & leader', editSchTeam.status === 200 && editSchTeam.body.team.leader_name === 'Jayshri Nagpure');
+
+    const enrollSchStu = await request({
+      path: '/api/school/students',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    }, { full_name: 'Test MVMB Cadet', roll_no: '9999', class_grade: '9th', section: 'Vyas', team_id: 'team-mvmb-a' });
+    assert('School can enroll student with optional email & optional contact (201)', enrollSchStu.status === 201 && enrollSchStu.body.student.email.endsWith('@prithvi.temp'));
+
+    const editSchStu = await request({
+      path: `/api/school/students/${enrollSchStu.body.student.id}`,
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    }, { team_id: 'team-mvmb-b', roll_no: '9998' });
+    assert('School can edit enrolled student details & team group', editSchStu.status === 200 && editSchStu.body.student.team_id === 'team-mvmb-b' && editSchStu.body.student.roll_no === '9998');
+
+    const delSchStu = await request({
+      path: `/api/school/students/${enrollSchStu.body.student.id}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    });
+    assert('School can remove an enrolled student', delSchStu.status === 200);
+
+    const postSchAnn = await request({
+      path: '/api/school/announcements',
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    }, { title: 'Vyas Team Meeting', message: 'Meet at Eco Club garden.' });
+    const editSchAnn = await request({
+      path: `/api/school/announcements/${postSchAnn.body.announcement.id}`,
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    }, { title: 'Vyas Team Meeting Updated' });
+    const delSchAnn = await request({
+      path: `/api/school/announcements/${postSchAnn.body.announcement.id}`,
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${mvmToken}` }
+    });
+    assert('School can post, edit, and delete its announcements', postSchAnn.status === 201 && editSchAnn.status === 200 && delSchAnn.status === 200);
 
   } finally {
     // Restore original clean production database snapshot so zero test data persists

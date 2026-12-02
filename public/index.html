@@ -641,13 +641,13 @@
         <!-- ROLE 3: TEACHER & SCHOOL MANAGEMENT DASHBOARD -->
         <!-- ================================================================= -->
         <section id="panel-school-dash" class="view-panel" style="display:none;">
-          <!-- Pending Approval Warning Banner (Teacher) -->
+          <!-- Pending Approval Warning Banner (Teacher / School) -->
           <div id="teach-pending-banner" class="alert-pending-banner" style="display:none;">
             <span style="font-size:1.6rem;">⏳</span>
             <div>
-              <strong>Teacher Account Pending Administrator Approval</strong>
+              <strong id="teach-pending-title">School / Teacher Account Pending Administrator Approval</strong>
               <div style="font-size:0.8rem; opacity:0.9;">
-                Your educator credentials are currently under review by Project Prithvi administration. Team evaluations and student activity verification will unlock upon approval.
+                Your institutional credentials are currently under review by Project Prithvi administration. Editing, team evaluations, and student verification actions will unlock upon approval.
               </div>
             </div>
           </div>
@@ -655,53 +655,109 @@
           <div class="prithvi-card" style="margin-bottom:24px; border-color:#10b981;">
             <div class="card-header-flex">
               <div>
-                <span class="status-pill verified">🏫 Vidyalaya School Management Console</span>
-                <h2 style="font-size:1.6rem; font-weight:800; margin-top:4px;">School Pollution Control Challenge</h2>
-                <p class="card-subtitle">PM SHRI Kendriya Vidyalaya Balaghat &bull; 4 Student Teams &bull; 4-Week Rotation</p>
+                <span class="status-pill verified">🏫 School &amp; Vidyalaya Management Console</span>
+                <h2 id="school-dash-title" style="font-size:1.6rem; font-weight:800; margin-top:4px;">School Pollution Control Challenge</h2>
+                <p id="school-dash-subtitle" class="card-subtitle">Loading school details &amp; teams...</p>
               </div>
-              <div style="display:flex; gap:10px;">
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <button class="btn-primary" onclick="openEvaluateModal()">+ Weekly Team Evaluation (100 pts)</button>
+                <button class="btn-secondary" onclick="switchTeacherTab('school-profile')">✏️ Edit School Info</button>
                 <button class="btn-secondary" onclick="viewChampionCertificate()">🏆 View Champion Certificate</button>
               </div>
             </div>
           </div>
 
-          <!-- Teacher Tabs: Evaluations, Student Submissions Review, Rotation, Students Roster -->
+          <!-- School / Teacher Tabs -->
           <div style="display:flex; gap:8px; margin-bottom:20px; border-bottom:1px solid var(--border-subtle); padding-bottom:8px; overflow-x:auto;">
-            <button class="btn-secondary active" id="btn-teach-tab-standings" onclick="switchTeacherTab('standings')">Monthly Standings</button>
-            <button class="btn-secondary" id="btn-teach-tab-review" onclick="switchTeacherTab('review')">Review Student Activities</button>
-            <button class="btn-secondary" id="btn-teach-tab-rotation" onclick="switchTeacherTab('rotation')">Task Rotation Matrix</button>
-            <button class="btn-secondary" id="btn-teach-tab-roster" onclick="switchTeacherTab('roster')">Student Roster</button>
+            <button class="btn-secondary active" id="btn-teach-tab-standings" onclick="switchTeacherTab('standings')">🏆 Standings &amp; Evaluations</button>
+            <button class="btn-secondary" id="btn-teach-tab-teams" onclick="switchTeacherTab('teams')">🎯 Teams (Groups)</button>
+            <button class="btn-secondary" id="btn-teach-tab-roster" onclick="switchTeacherTab('roster')">👥 Student Roster &amp; Edit</button>
+            <button class="btn-secondary" id="btn-teach-tab-review" onclick="switchTeacherTab('review')">📋 Review Submissions</button>
+            <button class="btn-secondary" id="btn-teach-tab-rotation" onclick="switchTeacherTab('rotation')">🔄 Task Rotation</button>
+            <button class="btn-secondary" id="btn-teach-tab-announcements" onclick="switchTeacherTab('announcements')">📢 Announcements</button>
+            <button class="btn-secondary" id="btn-teach-tab-school-profile" onclick="switchTeacherTab('school-profile')">⚙️ School Info &amp; Settings</button>
           </div>
 
-          <!-- Subtab 1: Standings -->
-          <div id="teach-subtab-standings" class="prithvi-card">
-            <h3 class="card-title">🏆 November 2026 Cumulative Team Standings (Max 400 pts)</h3>
-            <p class="card-subtitle" style="margin-bottom:16px;">Tie-broken by highest Environmental Impact score, followed by Task Completion score</p>
+          <!-- Subtab 1: Standings & Evaluations -->
+          <div id="teach-subtab-standings">
+            <div class="prithvi-card" style="margin-bottom:20px;">
+              <h3 class="card-title">🏆 Cumulative Team Standings (Max 400 pts)</h3>
+              <p class="card-subtitle" style="margin-bottom:16px;">Tie-broken by highest Environmental Impact score, followed by Task Completion score</p>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Team</th>
+                      <th>Leader</th>
+                      <th>W1 (100)</th>
+                      <th>W2 (100)</th>
+                      <th>W3 (100)</th>
+                      <th>W4 (100)</th>
+                      <th>Total (400)</th>
+                      <th>Impact Pts</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="school-standings-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="prithvi-card">
+              <div class="card-header-flex" style="margin-bottom:12px;">
+                <div>
+                  <h3 class="card-title">📝 Weekly Evaluation Records</h3>
+                  <p class="card-subtitle">Edit scores, remarks, or remove existing weekly evaluations</p>
+                </div>
+                <button class="btn-primary" onclick="openEvaluateModal()">+ Add / Update Score</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Week</th>
+                      <th>Team</th>
+                      <th>Assigned Task</th>
+                      <th>Total Score</th>
+                      <th>Remarks</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="school-evaluations-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 2: Teams / Groups Management -->
+          <div id="teach-subtab-teams" class="prithvi-card" style="display:none;">
+            <div class="card-header-flex" style="margin-bottom:16px;">
+              <div>
+                <h3 class="card-title">🎯 Student Groups &amp; Teams</h3>
+                <p class="card-subtitle">Manage your school teams, leaders, group names, and theme colors</p>
+              </div>
+              <button class="btn-primary" onclick="openSchoolTeamModal()">+ Add Team / Group</button>
+            </div>
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Rank</th>
-                    <th>Team</th>
-                    <th>Leader</th>
-                    <th>W1 (100)</th>
-                    <th>W2 (100)</th>
-                    <th>W3 (100)</th>
-                    <th>W4 (100)</th>
-                    <th>Total (400)</th>
-                    <th>Impact Pts</th>
-                    <th>Status</th>
+                    <th>Key</th>
+                    <th>Team / Group Name</th>
+                    <th>Team Leader</th>
+                    <th>Members Count</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
-                <tbody id="school-standings-tbody"></tbody>
+                <tbody id="school-teams-tbody"></tbody>
               </table>
             </div>
           </div>
 
-          <!-- Subtab 2: Review Student Submissions -->
+          <!-- Subtab 3: Review Student Submissions -->
           <div id="teach-subtab-review" class="prithvi-card" style="display:none;">
-            <h3 class="card-title">📋 Student Activity Submissions Awaiting Teacher Review</h3>
+            <h3 class="card-title">📋 Student Activity Submissions Awaiting Review</h3>
             <p class="card-subtitle" style="margin-bottom:16px;">Verify student before/after photographic proof and provide feedback</p>
             <div class="table-responsive">
               <table class="data-table">
@@ -720,7 +776,7 @@
             </div>
           </div>
 
-          <!-- Subtab 3: 4-Week Rotation Matrix -->
+          <!-- Subtab 4: 4-Week Rotation Matrix -->
           <div id="teach-subtab-rotation" class="prithvi-card" style="display:none;">
             <h3 class="card-title">🔄 4-Week Automatic Monthly Rotation Matrix</h3>
             <p class="card-subtitle" style="margin-bottom:16px;">Guarantees that every team receives all 4 task categories exactly once per month</p>
@@ -740,30 +796,138 @@
             </div>
           </div>
 
-          <!-- Subtab 4: Student Roster -->
+          <!-- Subtab 5: Student Roster (Full Add/Edit/Delete) -->
           <div id="teach-subtab-roster" class="prithvi-card" style="display:none;">
-            <div class="card-header-flex">
+            <div class="card-header-flex" style="margin-bottom:14px;">
               <div>
                 <h3 class="card-title">👥 Enrolled Students &amp; Team Allocations</h3>
-                <p class="card-subtitle">Manage student accounts and balance team sizes</p>
+                <p class="card-subtitle">Edit student details, change team assignments, reset passwords, or enroll new students</p>
               </div>
-              <button class="btn-primary" onclick="openAddStudentModal()">+ Enroll Student</button>
+              <button class="btn-primary" onclick="openSchoolStudentModal()">+ Enroll Student</button>
+            </div>
+            <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+              <input type="text" id="school-roster-search" class="form-input" style="flex:1; min-width:200px;" placeholder="Search student name, roll no, email, or phone..." oninput="loadTeacherRoster()" />
+              <select id="school-roster-team-filter" class="form-select" style="width:230px;" onchange="loadTeacherRoster()">
+                <option value="all">All Teams / Groups</option>
+              </select>
             </div>
             <div class="table-responsive">
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Student Name</th>
+                    <th>Student Name &amp; Email</th>
                     <th>Class &amp; Section</th>
                     <th>Roll No</th>
+                    <th>Contact / Parent</th>
                     <th>Assigned Team</th>
-                    <th>Experience (XP)</th>
-                    <th>Badges</th>
+                    <th>XP</th>
+                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="teach-roster-tbody"></tbody>
               </table>
             </div>
+          </div>
+
+          <!-- Subtab 6: School Announcements CRUD -->
+          <div id="teach-subtab-announcements" style="display:none;">
+            <div class="prithvi-card" style="margin-bottom:20px;">
+              <h3 class="card-title">📢 Broadcast School Announcement</h3>
+              <form id="form-school-announcement" onsubmit="handleSchoolAnnouncementSubmit(event)" style="margin-top:12px;">
+                <input type="hidden" id="sch-ann-id" />
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label class="form-label">Announcement Title *</label>
+                    <input type="text" id="sch-ann-title" class="form-input" placeholder="e.g. Cleanliness Drive Tomorrow" required />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Target Audience</label>
+                    <select id="sch-ann-target" class="form-select">
+                      <option value="student">Students Only</option>
+                      <option value="parent">Parents Only</option>
+                      <option value="all">All Students &amp; Parents</option>
+                    </select>
+                  </div>
+                  <div class="form-group col-full">
+                    <label class="form-label">Message Details *</label>
+                    <textarea id="sch-ann-message" class="form-input" rows="3" placeholder="Write clear instructions for students and parents..." required></textarea>
+                  </div>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:12px;">
+                  <button type="submit" class="btn-primary" id="btn-sch-ann-submit">📢 Post Announcement</button>
+                  <button type="button" class="btn-secondary" id="btn-sch-ann-cancel" style="display:none;" onclick="resetSchoolAnnouncementForm()">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="prithvi-card">
+              <h3 class="card-title">Published School Announcements</h3>
+              <div class="table-responsive" style="margin-top:12px;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Title &amp; Message</th>
+                      <th>Audience</th>
+                      <th>Date</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="school-announcements-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab 7: School Info & Profile Settings -->
+          <div id="teach-subtab-school-profile" class="prithvi-card" style="display:none;">
+            <h3 class="card-title">⚙️ Edit School Profile &amp; Institution Details</h3>
+            <p class="card-subtitle" style="margin-bottom:16px;">Everything here is editable by your school. Contact phone number is optional.</p>
+            <form id="form-school-profile-edit" onsubmit="handleSchoolProfileSave(event)">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">School / Institute Name *</label>
+                  <input type="text" id="sch-prof-name" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">School Code / Affiliation No.</label>
+                  <input type="text" id="sch-prof-code" class="form-input" placeholder="Optional" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Principal / Coordinator Name</label>
+                  <input type="text" id="sch-prof-principal" class="form-input" placeholder="Principal or Head name" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contact Number (Optional)</label>
+                  <input type="text" id="sch-prof-phone" class="form-input" maxlength="10" placeholder="Optional 10-digit phone" />
+                </div>
+                <div class="form-group col-full">
+                  <label class="form-label">School Address *</label>
+                  <input type="text" id="sch-prof-address" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">City *</label>
+                  <input type="text" id="sch-prof-city" class="form-input" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PIN Code</label>
+                  <input type="text" id="sch-prof-pincode" class="form-input" maxlength="6" />
+                </div>
+                <div class="form-group col-full">
+                  <label class="form-label">About School / Eco Initiatives</label>
+                  <textarea id="sch-prof-about" class="form-input" rows="2" placeholder="Optional school sustainability mission..."></textarea>
+                </div>
+                <div class="form-group col-full">
+                  <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.86rem;">
+                    <input type="checkbox" id="sch-prof-propagate" checked />
+                    Automatically sync updated School Name &amp; Address across all enrolled student profiles
+                  </label>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+                <button type="submit" class="btn-primary">💾 Save School Details</button>
+                <button type="button" class="btn-secondary" onclick="switchTab('profile')">📧 Change School Email via OTP</button>
+              </div>
+            </form>
           </div>
         </section>
 
@@ -1222,8 +1386,8 @@
                   <div style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Use the Phone OTP section below to change your email address.</div>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Mobile (used for Login &amp; OTP)</label>
-                  <input type="text" id="prof-mobile" class="form-input" required maxlength="10" />
+                  <label class="form-label" id="prof-mobile-label">Mobile (Optional for Schools)</label>
+                  <input type="text" id="prof-mobile" class="form-input" maxlength="10" />
                 </div>
                 <div class="form-group">
                   <label class="form-label">PIN Code</label>
@@ -1460,6 +1624,7 @@
                 <option value="student">Student</option>
                 <option value="parent">Parent</option>
                 <option value="teacher">Teacher</option>
+                <option value="school">School / Institution</option>
                 <option value="organisation">Corporation / Organisation</option>
                 <option value="citizen">Local User / Citizen</option>
               </select>
@@ -1541,6 +1706,7 @@
                   <option value="all">All Pending Roles</option>
                   <option value="organisation">Organisations Only</option>
                   <option value="teacher">Teachers Only</option>
+                  <option value="school">Schools Only</option>
                   <option value="parent">Parents Only</option>
                   <option value="student">Students Only</option>
                 </select>
@@ -2086,10 +2252,17 @@
           </div>
 
           <div class="role-card-item" onclick="selectRegRole('teacher')">
-            <div class="role-card-icon">🏫</div>
+            <div class="role-card-icon">👨‍🏫</div>
             <div class="role-card-title">TEACHER</div>
             <div class="role-card-desc">Manage school challenges, supervise student teams, evaluate activities and monitor environmental improvements.</div>
             <button type="button" class="role-card-btn">Continue as Teacher &rarr;</button>
+          </div>
+
+          <div class="role-card-item" onclick="selectRegRole('school')">
+            <div class="role-card-icon">🏫</div>
+            <div class="role-card-title">SCHOOL</div>
+            <div class="role-card-desc">Register your school institution, enroll students in eco-teams, edit student &amp; team details, and manage school initiatives.</div>
+            <button type="button" class="role-card-btn">Continue as School &rarr;</button>
           </div>
 
           <div class="role-card-item" onclick="selectRegRole('organisation')">
@@ -2099,7 +2272,7 @@
             <button type="button" class="role-card-btn">Continue as Org &rarr;</button>
           </div>
 
-          <div class="role-card-item" style="grid-column:span 2;" onclick="selectRegRole('citizen')">
+          <div class="role-card-item" onclick="selectRegRole('citizen')">
             <div class="role-card-icon">👤</div>
             <div class="role-card-title">LOCAL USER</div>
             <div class="role-card-desc">Submit household, agricultural and electronic waste for responsible collection and earn Reward Points and Experience Points.</div>
@@ -2130,8 +2303,8 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">10-Digit Mobile Number *</label>
-            <input type="text" id="reg-mobile" class="form-input" placeholder="10-digit mobile" maxlength="10" required />
+            <label class="form-label" id="reg-mobile-label">10-Digit Mobile Number *</label>
+            <input type="text" id="reg-mobile" class="form-input" placeholder="10-digit mobile" maxlength="10" />
           </div>
 
           <div class="form-group">
@@ -2192,6 +2365,36 @@
                   <option value="Mother">Mother</option>
                   <option value="Guardian">Guardian</option>
                 </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- SCHOOL INSTITUTION FIELDS -->
+          <div id="fields-role-school" class="col-full" style="display:none;">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">School / Institute Name *</label>
+                <input type="text" id="reg-sch-name" class="form-input" placeholder="e.g. Maharishi Vidya Mandir Balaghat" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">School Code / Affiliation No. (Optional)</label>
+                <input type="text" id="reg-sch-code" class="form-input" placeholder="e.g. CBSE-1030123" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Principal / Head Name</label>
+                <input type="text" id="reg-sch-principal" class="form-input" placeholder="Principal or Coordinator name" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">School Address *</label>
+                <input type="text" id="reg-sch-address" class="form-input" placeholder="School address / campus" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">City *</label>
+                <input type="text" id="reg-sch-city" class="form-input" value="Balaghat" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">PIN Code</label>
+                <input type="text" id="reg-sch-pincode" class="form-input" value="481001" maxlength="6" />
               </div>
             </div>
           </div>
@@ -2519,6 +2722,96 @@
     </div>
   </div>
 
+  <!-- MODAL: SCHOOL ADD / EDIT STUDENT -->
+  <div id="modal-school-student" class="modal-overlay">
+    <div class="modal-box" style="max-width:600px;">
+      <button class="modal-close-btn" onclick="closeSchoolStudentModal()">✕</button>
+      <h3 id="modal-school-student-title" style="font-size:1.3rem; font-weight:800; margin-bottom:14px;">Enroll / Edit Student</h3>
+      <form id="form-school-student" onsubmit="handleSchoolStudentSave(event)">
+        <input type="hidden" id="sch-stu-id" />
+        <div class="form-grid">
+          <div class="form-group col-full">
+            <label class="form-label">Student Full Name *</label>
+            <input type="text" id="sch-stu-name" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address (Optional — temp if blank)</label>
+            <input type="email" id="sch-stu-email" class="form-input" placeholder="Leave blank for temp mail" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Student Contact No. (Optional)</label>
+            <input type="text" id="sch-stu-mobile" class="form-input" maxlength="10" placeholder="10-digit optional" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Parent Contact No. (Optional)</label>
+            <input type="text" id="sch-stu-parent" class="form-input" maxlength="10" placeholder="Optional" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Roll Number *</label>
+            <input type="text" id="sch-stu-roll" class="form-input" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Class *</label>
+            <input type="text" id="sch-stu-class" class="form-input" value="9th" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Section *</label>
+            <input type="text" id="sch-stu-section" class="form-input" value="Vyas" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assigned Team / Group *</label>
+            <select id="sch-stu-team" class="form-select" required></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password (Leave blank on edit to keep)</label>
+            <input type="text" id="sch-stu-password" class="form-input" placeholder="Default: vyas + Roll No" />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Institute / Residential Address</label>
+            <input type="text" id="sch-stu-address" class="form-input" placeholder="e.g. Maharishi Vidya Mandir Balaghat" />
+          </div>
+        </div>
+        <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn-secondary" onclick="closeSchoolStudentModal()">Cancel</button>
+          <button type="submit" class="btn-primary">💾 Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SCHOOL ADD / EDIT TEAM -->
+  <div id="modal-school-team" class="modal-overlay">
+    <div class="modal-box" style="max-width:480px;">
+      <button class="modal-close-btn" onclick="closeSchoolTeamModal()">✕</button>
+      <h3 id="modal-school-team-title" style="font-size:1.3rem; font-weight:800; margin-bottom:14px;">Edit Team / Group</h3>
+      <form id="form-school-team" onsubmit="handleSchoolTeamSave(event)">
+        <input type="hidden" id="sch-team-id" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Team Key *</label>
+            <input type="text" id="sch-team-key" class="form-input" maxlength="3" placeholder="e.g. A" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Theme Color</label>
+            <input type="color" id="sch-team-color" class="form-input" value="#10b981" style="height:40px; padding:4px;" />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Team / Group Name *</label>
+            <input type="text" id="sch-team-name" class="form-input" placeholder="e.g. Team A – Green Guardians" required />
+          </div>
+          <div class="form-group col-full">
+            <label class="form-label">Team Leader Name</label>
+            <input type="text" id="sch-team-leader" class="form-input" placeholder="Student leader or coordinator" />
+          </div>
+        </div>
+        <div style="margin-top:18px; display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn-secondary" onclick="closeSchoolTeamModal()">Cancel</button>
+          <button type="submit" class="btn-primary">💾 Save Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ===================================================================== -->
   <!-- MODAL: MANDATORY FIRST-LOGIN PASSWORD CHANGE -->
   <!-- ===================================================================== -->
@@ -2599,8 +2892,8 @@
             <input type="email" id="admin-user-email" class="form-input" required />
           </div>
           <div class="form-group">
-            <label class="form-label">Mobile Number *</label>
-            <input type="text" id="admin-user-mobile" class="form-input" required />
+            <label class="form-label">Mobile Number</label>
+            <input type="text" id="admin-user-mobile" class="form-input" />
           </div>
           <div class="form-group">
             <label class="form-label">User Role *</label>
@@ -2609,6 +2902,7 @@
               <option value="student">Student</option>
               <option value="parent">Parent</option>
               <option value="teacher">Teacher</option>
+              <option value="school">School / Institution</option>
               <option value="organisation">Corporation / Organisation</option>
               <option value="admin">Administrator</option>
             </select>

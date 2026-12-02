@@ -59,7 +59,8 @@ function requireAuth(req, res, next) {
 function normalizeRole(role) {
   if (!role) return 'citizen';
   const r = role.toLowerCase();
-  if (r === 'teacher' || r === 'school') return 'teacher';
+  if (r === 'school' || r === 'institution') return 'school';
+  if (r === 'teacher' || r === 'educator') return 'teacher';
   if (r === 'organisation' || r === 'authority' || r === 'corporation') return 'organisation';
   if (r === 'citizen' || r === 'local_user' || r === 'resident') return 'citizen';
   if (r === 'student') return 'student';

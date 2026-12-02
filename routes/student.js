@@ -23,9 +23,11 @@ router.get('/dashboard', (req, res) => {
   const user = db.getById('users', req.user.id);
   if (!user) return res.status(404).json({ success: false, message: 'Student account not found.' });
 
-  // Assigned team (with safe fallback if teams list is empty)
-  const teams = db.getAll('teams') || [];
-  const team = teams.find(t => t.id === user.team_id) || teams[0] || {
+  // Assigned team (scoped to student's school when available, with safe fallback)
+  const allRawTeams = db.getAll('teams') || [];
+  const schoolTeams = user.school_id ? allRawTeams.filter(t => t.school_id === user.school_id) : [];
+  const teams = schoolTeams.length > 0 ? schoolTeams : allRawTeams;
+  const team = teams.find(t => t.id === user.team_id) || allRawTeams.find(t => t.id === user.team_id) || teams[0] || {
     id: 'team-a',
     team_key: 'A',
     name: 'Team A – Green Guardians',
@@ -165,9 +167,11 @@ router.post(
         }
       }
 
-      // Team
-      const teams = db.getAll('teams') || [];
-      const team = teams.find(t => t.id === user.team_id) || teams[0] || {
+      // Team (scoped to student's school when available)
+      const allRawTeams = db.getAll('teams') || [];
+      const schoolTeams = user.school_id ? allRawTeams.filter(t => t.school_id === user.school_id) : [];
+      const teams = schoolTeams.length > 0 ? schoolTeams : allRawTeams;
+      const team = teams.find(t => t.id === user.team_id) || allRawTeams.find(t => t.id === user.team_id) || teams[0] || {
         id: 'team-a',
         team_key: 'A',
         name: 'Team A – Green Guardians'

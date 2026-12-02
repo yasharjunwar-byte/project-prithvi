@@ -73,6 +73,7 @@ router.get('/stats', (req, res) => {
     citizens_count: users.filter(u => u.role === 'citizen').length,
     students_count: users.filter(u => u.role === 'student').length,
     teachers_count: users.filter(u => u.role === 'teacher').length,
+    schools_count: users.filter(u => u.role === 'school').length,
     parents_count: users.filter(u => u.role === 'parent').length,
     organisations_count: users.filter(u => u.role === 'organisation' || u.role === 'authority').length,
     authorities_count: authorities.filter(a => a.status === 'approved').length,
@@ -124,11 +125,12 @@ router.get('/users', (req, res) => {
 // POST /api/admin/users (Add new user)
 router.post('/users', (req, res) => {
   const {
-    full_name, email, mobile, role = 'citizen', status = 'active', password, address, city, pincode,
+    full_name, email, mobile = '', role = 'citizen', status = 'active', password, address, city, pincode,
     reward_points, xp, org_name, org_type, org_reg_no, school_name, class_grade, section, roll_no, child_name, designation
   } = req.body;
-  if (!full_name || !email || !mobile || !password) {
-    return res.status(400).json({ success: false, message: 'Full name, email, mobile, and password are required.' });
+  const normalizedRole = role.toLowerCase();
+  if (!full_name || !email || (!mobile && normalizedRole !== 'school') || !password) {
+    return res.status(400).json({ success: false, message: 'Full name, email, and password (plus mobile for non-school accounts) are required.' });
   }
 
   const existing = db.find('users', u => u.email.toLowerCase() === email.toLowerCase().trim());
@@ -138,12 +140,11 @@ router.post('/users', (req, res) => {
 
   const salt = bcrypt.genSaltSync(10);
   const password_hash = bcrypt.hashSync(password, salt);
-  const normalizedRole = role.toLowerCase();
 
   const newUser = {
     full_name: full_name.trim(),
     email: email.toLowerCase().trim(),
-    mobile: mobile.replace(/\D/g, ''),
+    mobile: String(mobile || '').replace(/\D/g, ''),
     password_hash,
     role: normalizedRole,
     address: (address || '').trim(),
@@ -853,7 +854,8 @@ router.get('/pending-approvals', (req, res) => {
     counts: {
       total: pendingUsers.length,
       organisation: pendingUsers.filter(u => u.role === 'organisation' || u.role === 'authority').length,
-      teacher: pendingUsers.filter(u => u.role === 'teacher' || u.role === 'school').length,
+      teacher: pendingUsers.filter(u => u.role === 'teacher').length,
+      school: pendingUsers.filter(u => u.role === 'school').length,
       parent: pendingUsers.filter(u => u.role === 'parent').length,
       student: pendingUsers.filter(u => u.role === 'student').length,
       citizen: pendingUsers.filter(u => u.role === 'citizen').length
@@ -893,6 +895,11 @@ router.post('/approve-account/:id', (req, res) => {
         status: 'approved'
       });
     }
+  }
+
+  // Activate linked school entry when approving school account
+  if (user.role === 'school' && user.school_id) {
+    db.update('schools', user.school_id, { status: 'active' });
   }
 
   // Verify parent-student link when approving parent

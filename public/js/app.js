@@ -357,11 +357,20 @@ function renderRoleSidebar(user) {
       </div>
     `;
   } else if (role === 'teacher' || role === 'school') {
+    const labelHeading = role === 'school' ? 'SCHOOL MANAGEMENT' : 'VIDYALAYA CONSOLE';
     html = `
-      <div class="nav-section-title">VIDYALAYA CONSOLE</div>
+      <div class="nav-section-title">${labelHeading}</div>
       <div class="nav-item ${STATE.activeTab === 'school-dash' ? 'active' : ''}" onclick="switchTab('school-dash'); switchTeacherTab('standings');">
         <span class="nav-icon">🏫</span>
-        <span>School Standings</span>
+        <span>Standings &amp; Evaluations</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('school-dash'); switchTeacherTab('teams');">
+        <span class="nav-icon">🎯</span>
+        <span>Teams (Groups)</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('school-dash'); switchTeacherTab('roster');">
+        <span class="nav-icon">👥</span>
+        <span>Student Roster &amp; Edit</span>
       </div>
       <div class="nav-item" onclick="switchTab('school-dash'); switchTeacherTab('review');">
         <span class="nav-icon">📋</span>
@@ -371,9 +380,13 @@ function renderRoleSidebar(user) {
         <span class="nav-icon">🔄</span>
         <span>Rotation Matrix</span>
       </div>
-      <div class="nav-item" onclick="switchTab('school-dash'); switchTeacherTab('roster');">
-        <span class="nav-icon">👥</span>
-        <span>Student Roster</span>
+      <div class="nav-item" onclick="switchTab('school-dash'); switchTeacherTab('announcements');">
+        <span class="nav-icon">📢</span>
+        <span>Announcements</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('school-dash'); switchTeacherTab('school-profile');">
+        <span class="nav-icon">⚙️</span>
+        <span>School Info &amp; Settings</span>
       </div>
       <div class="nav-item" onclick="openEvaluateModal()">
         <span class="nav-icon">✍️</span>
@@ -615,17 +628,24 @@ function selectRegRole(role) {
   const labels = {
     student: '🎓 Student Cadet Registration',
     parent: '👨‍👩‍👧 Parent & Guardian Registration',
-    teacher: '🏫 Teacher Coordinator Registration',
+    teacher: '👨‍🏫 Teacher Coordinator Registration',
+    school: '🏫 School Institution Registration',
     organisation: '🏢 Corporation / Organisation Registration',
     citizen: '👤 Local User Registration'
   };
   if (badge) badge.textContent = labels[role] || 'User Registration';
+
+  const mobLabel = document.getElementById('reg-mobile-label');
+  if (mobLabel) {
+    mobLabel.textContent = role === 'school' ? 'Contact Number (Optional)' : '10-Digit Mobile Number *';
+  }
 
   // Toggle role-specific field containers
   const subfieldIds = {
     student: 'fields-role-student',
     parent: 'fields-role-parent',
     teacher: 'fields-role-teacher',
+    school: 'fields-role-school',
     organisation: 'fields-role-org',
     citizen: 'fields-role-citizen'
   };
@@ -708,8 +728,13 @@ async function handleRegisterSubmit(e) {
     return;
   }
   const cleanMobile = mobile.replace(/\D/g, '');
-  if (cleanMobile.length < 10) {
-    showToast('Please enter a valid 10-digit mobile number', 'error');
+  if (role !== 'school') {
+    if (cleanMobile.length < 10) {
+      showToast('Please enter a valid 10-digit mobile number', 'error');
+      return;
+    }
+  } else if (mobile && cleanMobile.length !== 10) {
+    showToast('If provided, contact number must be 10 digits (or leave blank)', 'error');
     return;
   }
   if (!password || password.length < 8) {
@@ -749,6 +774,19 @@ async function handleRegisterSubmit(e) {
     payload.child_school = childSchool;
     payload.child_name = (document.getElementById('reg-par-child-name')?.value || '').trim();
     payload.relationship = document.getElementById('reg-par-relationship')?.value || 'Parent';
+  } else if (role === 'school') {
+    const schName = (document.getElementById('reg-sch-name')?.value || full_name).trim();
+    const schAddr = (document.getElementById('reg-sch-address')?.value || schName).trim();
+    if (!schName) {
+      showToast('Please enter your school / institute name', 'error');
+      return;
+    }
+    payload.school_name = schName;
+    payload.school_code = (document.getElementById('reg-sch-code')?.value || '').trim();
+    payload.principal_name = (document.getElementById('reg-sch-principal')?.value || full_name).trim();
+    payload.address = schAddr;
+    payload.city = (document.getElementById('reg-sch-city')?.value || 'Balaghat').trim();
+    payload.pincode = (document.getElementById('reg-sch-pincode')?.value || '481001').trim();
   } else if (role === 'teacher') {
     payload.school_name = (document.getElementById('reg-teach-school')?.value || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
     payload.designation = (document.getElementById('reg-teach-designation')?.value || 'Environmental Science Teacher').trim();
@@ -1562,39 +1600,81 @@ async function handleVerificationSubmit(e) {
 async function loadSchoolData() {
   const teachBanner = document.getElementById('teach-pending-banner');
   if (teachBanner && STATE.user) {
-    const isTeacherPending = STATE.user.role === 'teacher' && (STATE.user.status === 'pending_approval' || STATE.user.approval_status === 'pending_approval');
-    teachBanner.style.display = isTeacherPending ? 'flex' : 'none';
+    const isPending = (STATE.user.role === 'teacher' || STATE.user.role === 'school') && (STATE.user.status === 'pending_approval' || STATE.user.approval_status === 'pending_approval');
+    teachBanner.style.display = isPending ? 'flex' : 'none';
   }
   try {
-    // 1. Load Monthly Standings
-    const standRes = await api('/api/school/monthly-standings');
+    // 1. Load School Overview + Monthly Standings + Rotation
+    const [ovRes, standRes, rotRes] = await Promise.all([
+      api('/api/school/overview'),
+      api('/api/school/monthly-standings'),
+      api('/api/school/rotation')
+    ]);
+
+    const activeSchool = ovRes.school || {};
+    const teams = ovRes.teams || [];
+    STATE.schoolTeams = teams;
+    STATE.schoolInfo = activeSchool;
+
+    const titleEl = document.getElementById('school-dash-title');
+    if (titleEl) titleEl.textContent = activeSchool.name || STATE.user?.school_name || 'School Pollution Control Challenge';
+
+    const subEl = document.getElementById('school-dash-subtitle');
+    if (subEl) {
+      const totalSt = teams.reduce((sum, t) => sum + (Number(t.members_count) || 0), 0);
+      subEl.textContent = `${activeSchool.address || activeSchool.city || 'Balaghat'} • ${teams.length} Teams • ${totalSt} Enrolled Students`;
+    }
+
+    // Populate team dropdowns dynamically
+    const evalSelect = document.getElementById('eval-team-select');
+    if (evalSelect && teams.length > 0) {
+      const prevVal = evalSelect.value;
+      evalSelect.innerHTML = teams.map(t => `<option value="${t.id}" data-team-key="${escapeHtml(t.team_key || 'A')}">${escapeHtml(t.name)}</option>`).join('');
+      if (prevVal && teams.some(t => t.id === prevVal)) evalSelect.value = prevVal;
+    }
+
+    const rosterFilter = document.getElementById('school-roster-team-filter');
+    if (rosterFilter) {
+      const prevF = rosterFilter.value;
+      rosterFilter.innerHTML = '<option value="all">All Teams / Groups</option>' + teams.map(t => `<option value="${t.id}">${escapeHtml(t.name)} (${t.members_count || 0})</option>`).join('');
+      if (prevF && (prevF === 'all' || teams.some(t => t.id === prevF))) rosterFilter.value = prevF;
+    }
+
+    const stuTeamSel = document.getElementById('sch-stu-team');
+    if (stuTeamSel && teams.length > 0) {
+      stuTeamSel.innerHTML = teams.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+    }
+
     const standings = standRes.standings || [];
     const sBody = document.getElementById('school-standings-tbody');
 
     if (sBody) {
-      sBody.innerHTML = standings.map(team => `
-        <tr style="${team.rank === 1 ? 'background:rgba(16,185,129,0.06); font-weight:700;' : ''}">
-          <td><strong>${team.rank === 1 ? '🥇' : team.rank === 2 ? '🥈' : team.rank === 3 ? '🥉' : ''} ${team.rank}</strong></td>
-          <td>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="width:10px; height:10px; border-radius:50%; background:${team.theme_color};"></span>
-              <strong>${team.team_name}</strong>
-            </div>
-          </td>
-          <td><small>${team.leader_name}</small></td>
-          <td>${team.week_scores[1] || '—'}</td>
-          <td>${team.week_scores[2] || '—'}</td>
-          <td>${team.week_scores[3] || '—'}</td>
-          <td>${team.week_scores[4] || '—'}</td>
-          <td><strong style="color:var(--primary-500); font-size:1.1rem;">${team.cumulative_score} / 400</strong></td>
-          <td><small>${team.total_impact_score} pts</small></td>
-          <td>${team.rank === 1 ? '<span class="status-pill verified">Current Champion</span>' : '<span class="status-pill submitted">Contender</span>'}</td>
-        </tr>
-      `).join('');
+      if (standings.length === 0) {
+        sBody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:20px; color:var(--text-muted);">No teams configured yet. Add teams from the Teams tab.</td></tr>';
+      } else {
+        sBody.innerHTML = standings.map(team => `
+          <tr style="${team.rank === 1 ? 'background:rgba(16,185,129,0.06); font-weight:700;' : ''}">
+            <td><strong>${team.rank === 1 ? '🥇' : team.rank === 2 ? '🥈' : team.rank === 3 ? '🥉' : ''} ${team.rank}</strong></td>
+            <td>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="width:10px; height:10px; border-radius:50%; background:${team.theme_color || '#10b981'};"></span>
+                <strong>${escapeHtml(team.team_name)}</strong>
+              </div>
+            </td>
+            <td><small>${escapeHtml(team.leader_name || 'To be assigned')} (${team.members_count || 0} members)</small></td>
+            <td>${team.week_scores[1] || '—'}</td>
+            <td>${team.week_scores[2] || '—'}</td>
+            <td>${team.week_scores[3] || '—'}</td>
+            <td>${team.week_scores[4] || '—'}</td>
+            <td><strong style="color:var(--primary-500); font-size:1.1rem;">${team.cumulative_score} / 400</strong></td>
+            <td><small>${team.total_impact_score} pts</small></td>
+            <td>${team.rank === 1 ? '<span class="status-pill verified">Current Champion</span>' : '<span class="status-pill submitted">Contender</span>'}</td>
+          </tr>
+        `).join('');
+      }
     }
 
-    // 2. Load 4-Week Automatic Task Rotation Schedule
-    const rotRes = await api('/api/school/rotation');
+    // 2. Load Rotation Matrix
     const rBody = document.getElementById('school-rotation-tbody');
     if (rBody && rotRes.matrix) {
       rBody.innerHTML = rotRes.matrix.map(row => {
@@ -1605,16 +1685,19 @@ async function loadSchoolData() {
         return `
           <tr>
             <td><strong>Week ${row.week}</strong></td>
-            <td><span style="color:#10b981; font-weight:600;">${getTask('A')}</span></td>
-            <td><span style="color:#f59e0b; font-weight:600;">${getTask('B')}</span></td>
-            <td><span style="color:#3b82f6; font-weight:600;">${getTask('C')}</span></td>
-            <td><span style="color:#ef4444; font-weight:600;">${getTask('D')}</span></td>
+            <td><span style="color:#10b981; font-weight:600;">${escapeHtml(getTask('A'))}</span></td>
+            <td><span style="color:#f59e0b; font-weight:600;">${escapeHtml(getTask('B'))}</span></td>
+            <td><span style="color:#3b82f6; font-weight:600;">${escapeHtml(getTask('C'))}</span></td>
+            <td><span style="color:#ef4444; font-weight:600;">${escapeHtml(getTask('D'))}</span></td>
           </tr>
         `;
       }).join('');
     }
+
+    // 3. Load Evaluations Table for Edit/Delete
+    loadSchoolEvaluations();
   } catch (err) {
-    showToast('Failed to load school challenge: ' + err.message, 'error');
+    showToast('Failed to load school dashboard: ' + err.message, 'error');
   }
 }
 
@@ -1628,9 +1711,11 @@ function closeEvaluateModal() {
 }
 
 function updateAssignedTaskPreview() {
-  const teamVal = document.getElementById('eval-team-select').value;
-  const weekVal = parseInt(document.getElementById('eval-week-select').value, 10);
-  const teamKey = teamVal.split('-')[1].toUpperCase();
+  const sel = document.getElementById('eval-team-select');
+  if (!sel || !sel.value) return;
+  const optKey = sel.selectedOptions && sel.selectedOptions[0] ? sel.selectedOptions[0].dataset.teamKey : '';
+  const teamKey = (optKey || sel.value.split('-').pop() || 'A').toUpperCase();
+  const weekVal = parseInt(document.getElementById('eval-week-select').value, 10) || 1;
 
   const tasks = [
     'Task 1: Plantation and Watering',
@@ -1639,9 +1724,11 @@ function updateAssignedTaskPreview() {
     'Task 4: Smoke and Burning Prevention'
   ];
   const offsets = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
-  const taskIdx = (offsets[teamKey] + (weekVal - 1)) % 4;
+  const baseOffset = offsets[teamKey] !== undefined ? offsets[teamKey] : 0;
+  const taskIdx = (baseOffset + (weekVal - 1)) % 4;
 
-  document.getElementById('eval-assigned-task-label').textContent = tasks[taskIdx];
+  const lbl = document.getElementById('eval-assigned-task-label');
+  if (lbl) lbl.textContent = tasks[taskIdx];
 }
 
 async function handleSchoolEvaluateSubmit(e) {
@@ -2113,9 +2200,9 @@ async function handleAdminRecordSubmit(e) {
   const waste_type = document.getElementById('admin-record-waste-type').value.trim();
   const estimated_qty = parseFloat(document.getElementById('admin-record-qty').value);
   const verRaw = document.getElementById('admin-record-verified-qty').value;
-  const verified_qty = verRaw !== '' ? parseFloat(verRaw) : (status === 'Verified' ? estimated_qty : null);
   const unit = document.getElementById('admin-record-unit').value;
   const status = document.getElementById('admin-record-status').value;
+  const verified_qty = verRaw !== '' ? parseFloat(verRaw) : (status === 'Verified' ? estimated_qty : null);
   const ptsRaw = document.getElementById('admin-record-points').value;
   const verified_points = ptsRaw !== '' ? parseInt(ptsRaw, 10) : undefined;
   const city = document.getElementById('admin-record-city').value.trim();
@@ -4281,11 +4368,11 @@ async function loadParentDashboard() {
 }
 
 // ============================================================================
-// ROLE 3: TEACHER MANAGEMENT & REVIEW
+// ROLE 3: TEACHER & SCHOOL FULL MANAGEMENT DASHBOARD
 // ============================================================================
 
 function switchTeacherTab(subtab) {
-  const tabs = ['standings', 'review', 'rotation', 'roster'];
+  const tabs = ['standings', 'teams', 'roster', 'review', 'rotation', 'announcements', 'school-profile'];
   tabs.forEach(t => {
     const pane = document.getElementById(`teach-subtab-${t}`);
     const btn = document.getElementById(`btn-teach-tab-${t}`);
@@ -4298,8 +4385,156 @@ function switchTeacherTab(subtab) {
 
   if (subtab === 'review') loadTeacherSubmissions();
   else if (subtab === 'roster') loadTeacherRoster();
-  else if (subtab === 'rotation') loadSchoolData();
-  else if (subtab === 'standings') loadSchoolData();
+  else if (subtab === 'teams') loadSchoolTeams();
+  else if (subtab === 'announcements') loadSchoolAnnouncements();
+  else if (subtab === 'school-profile') loadSchoolProfile();
+  else if (subtab === 'rotation' || subtab === 'standings') loadSchoolData();
+}
+
+async function loadSchoolEvaluations() {
+  try {
+    const res = await api('/api/school/evaluations');
+    const list = res.evaluations || [];
+    const tbody = document.getElementById('school-evaluations-tbody');
+    if (!tbody) return;
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">No weekly evaluations submitted yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(ev => `
+      <tr>
+        <td><strong>Week ${ev.week_number}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(ev.month_year || '')}</div></td>
+        <td><strong>${escapeHtml(ev.team_name)}</strong></td>
+        <td><small>${escapeHtml(ev.task_category || '')}</small></td>
+        <td><strong style="color:var(--primary-500);">${ev.total_score} / 100</strong></td>
+        <td><small>${escapeHtml(ev.remarks || '—')}</small></td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openEditEvaluationModal('${ev.id}')">✏️ Edit</button>
+            <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteSchoolEvaluation('${ev.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    console.error('loadSchoolEvaluations error:', err);
+  }
+}
+
+async function openEditEvaluationModal(evalId) {
+  try {
+    const res = await api('/api/school/evaluations');
+    const ev = (res.evaluations || []).find(item => item.id === evalId);
+    if (!ev) return showToast('Evaluation not found', 'error');
+    const sel = document.getElementById('eval-team-select');
+    if (sel) sel.value = ev.team_id;
+    document.getElementById('eval-week-select').value = ev.week_number;
+    document.getElementById('eval-score-comp').value = ev.score_completion ?? 25;
+    document.getElementById('eval-score-imp').value = ev.score_impact ?? 25;
+    document.getElementById('eval-score-reg').value = ev.score_regularity ?? 13;
+    document.getElementById('eval-score-part').value = ev.score_participation ?? 13;
+    document.getElementById('eval-score-doc').value = ev.score_documentation ?? 8;
+    document.getElementById('eval-remarks').value = ev.remarks || '';
+    openEvaluateModal();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function deleteSchoolEvaluation(evalId) {
+  if (!confirm('Delete this weekly team evaluation?')) return;
+  try {
+    const res = await api(`/api/school/evaluations/${evalId}`, { method: 'DELETE' });
+    showToast(res.message || 'Evaluation deleted', 'success');
+    loadSchoolData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadSchoolTeams() {
+  try {
+    const res = await api('/api/school/teams');
+    const teams = res.teams || [];
+    STATE.schoolTeams = teams;
+    const tbody = document.getElementById('school-teams-tbody');
+    if (!tbody) return;
+    if (teams.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">No teams configured yet. Click + Add Team / Group.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = teams.map(t => `
+      <tr>
+        <td><strong>Team ${escapeHtml(t.team_key || '')}</strong></td>
+        <td><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${t.theme_color || '#10b981'}; margin-right:6px;"></span><strong>${escapeHtml(t.name)}</strong></td>
+        <td>${escapeHtml(t.leader_name || 'To be assigned')}</td>
+        <td><span class="status-pill accepted">${t.members_count || 0} Students</span></td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="openSchoolTeamModal('${t.id}')">✏️ Edit</button>
+            <button type="button" class="btn-danger" style="padding:4px 10px; font-size:0.76rem;" onclick="deleteSchoolTeam('${t.id}', '${escapeHtml(t.name).replace(/'/g, "\\'")}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast('Failed to load teams: ' + err.message, 'error');
+  }
+}
+
+function openSchoolTeamModal(teamId = null) {
+  const modal = document.getElementById('modal-school-team');
+  const title = document.getElementById('modal-school-team-title');
+  const t = teamId ? (STATE.schoolTeams || []).find(item => item.id === teamId) : null;
+  document.getElementById('sch-team-id').value = t ? t.id : '';
+  document.getElementById('sch-team-key').value = t ? (t.team_key || '') : '';
+  document.getElementById('sch-team-name').value = t ? (t.name || '') : '';
+  document.getElementById('sch-team-leader').value = t ? (t.leader_name || '') : '';
+  document.getElementById('sch-team-color').value = t && t.theme_color ? t.theme_color : '#10b981';
+  if (title) title.textContent = t ? `Edit Team: ${t.name}` : 'Create New Team / Group';
+  if (modal) modal.classList.add('active');
+}
+
+function closeSchoolTeamModal() {
+  const modal = document.getElementById('modal-school-team');
+  if (modal) modal.classList.remove('active');
+}
+
+async function handleSchoolTeamSave(e) {
+  e.preventDefault();
+  const id = document.getElementById('sch-team-id').value.trim();
+  const payload = {
+    team_key: document.getElementById('sch-team-key').value.trim().toUpperCase(),
+    name: document.getElementById('sch-team-name').value.trim(),
+    leader_name: document.getElementById('sch-team-leader').value.trim() || 'To be assigned',
+    theme_color: document.getElementById('sch-team-color').value || '#10b981'
+  };
+  try {
+    if (id) {
+      await api(`/api/school/teams/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Team updated successfully!', 'success');
+    } else {
+      await api('/api/school/teams', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Team created successfully!', 'success');
+    }
+    closeSchoolTeamModal();
+    loadSchoolTeams();
+    loadSchoolData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function deleteSchoolTeam(teamId, teamName) {
+  if (!confirm(`Delete team "${teamName}"?`)) return;
+  try {
+    const res = await api(`/api/school/teams/${teamId}`, { method: 'DELETE' });
+    showToast(res.message || 'Team deleted', 'success');
+    loadSchoolTeams();
+    loadSchoolData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
 
 async function loadTeacherSubmissions() {
@@ -4368,59 +4603,270 @@ async function verifyStudentActivity(activityId, status, points = 25) {
 
 async function loadTeacherRoster() {
   try {
-    const res = await api('/api/school/students-roster');
+    const q = document.getElementById('school-roster-search')?.value.trim() || '';
+    const team_id = document.getElementById('school-roster-team-filter')?.value || 'all';
+    const params = new URLSearchParams();
+    if (q) params.set('q', q);
+    if (team_id && team_id !== 'all') params.set('team_id', team_id);
+
+    const res = await api(`/api/school/students-roster?${params.toString()}`);
     const students = res.students || [];
+    const teams = res.teams || STATE.schoolTeams || [];
+    STATE.schoolRosterList = students;
+    STATE.schoolTeams = teams;
+
     const tbody = document.getElementById('teach-roster-tbody');
     if (!tbody) return;
 
     if (students.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No students enrolled yet.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No students match your filter.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = students.map(st => `
-      <tr>
-        <td>${escapeHtml(st.full_name || st.name)}<div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(st.email)}</div></td>
-        <td>${(() => { const c = st.class_name || st.class_grade || 'Class 10'; const s = st.section || ''; return escapeHtml(s && !c.toLowerCase().includes(s.toLowerCase()) ? `${c} (${s})` : c); })()}</td>
-        <td>${st.roll_number || st.roll_no || '101'}</td>
-        <td><span class="status-pill accepted">${st.team_name || 'Green Guardians'}</span></td>
-        <td><strong>${st.xp || 0} XP</strong></td>
-        <td>🌱 🛡️ 📸</td>
-      </tr>
-    `).join('');
+    tbody.innerHTML = students.map(st => {
+      const c = st.class_name || st.class_grade || '9th';
+      const s = st.section || '';
+      const clsStr = s && !c.toLowerCase().includes(s.toLowerCase()) ? `${c} (${s})` : c;
+      const contactParts = [];
+      if (st.mobile) contactParts.push(`📱 ${escapeHtml(st.mobile)}`);
+      if (st.parent_contact && st.parent_contact !== st.mobile) contactParts.push(`👨‍👩‍👧 ${escapeHtml(st.parent_contact)}`);
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(st.full_name || st.name)}</strong>
+            <div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(st.email)} ${st.email_is_temporary ? '<span class="status-pill submitted" style="font-size:0.65rem; padding:1px 5px;">Temp</span>' : ''}</div>
+          </td>
+          <td>${escapeHtml(clsStr)}</td>
+          <td><strong>${escapeHtml(st.roll_number || st.roll_no || '—')}</strong></td>
+          <td><small>${contactParts.length > 0 ? contactParts.join('<br/>') : '<span style="color:var(--text-muted);">Optional / None</span>'}</small></td>
+          <td><span class="status-pill accepted">${escapeHtml(st.team_name || 'Unassigned')}</span></td>
+          <td><strong>${st.xp || 0} XP</strong></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openSchoolStudentModal('${st.id}')">✏️ Edit</button>
+              <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteSchoolStudent('${st.id}', '${escapeHtml(st.full_name || st.name).replace(/'/g, "\\'")}')">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
   } catch (err) {
     console.error('loadTeacherRoster error:', err);
   }
 }
 
-async function openAddStudentModal() {
-  const name = prompt('Enter Student Full Name:');
-  if (!name) return;
-  const email = prompt('Enter Student Email:', `${name.toLowerCase().replace(/\s+/g, '')}@student.prithvi.org`);
-  if (!email) return;
-  const roll = prompt('Enter Roll Number:', '105');
-  const team = prompt('Assign to Team (Team A – Green Guardians, Team B – Dust Busters, Team C – Waste Management, Team D – Smoke Prevention):', 'Team A – Green Guardians');
+function openSchoolStudentModal(studentId = null) {
+  const modal = document.getElementById('modal-school-student');
+  const title = document.getElementById('modal-school-student-title');
+  const teams = STATE.schoolTeams || [];
+  const teamSel = document.getElementById('sch-stu-team');
+  if (teamSel && teams.length > 0) {
+    teamSel.innerHTML = teams.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+  }
+
+  const st = studentId ? (STATE.schoolRosterList || []).find(item => item.id === studentId) : null;
+  document.getElementById('sch-stu-id').value = st ? st.id : '';
+  document.getElementById('sch-stu-name').value = st ? (st.full_name || st.name || '') : '';
+  document.getElementById('sch-stu-email').value = st ? (st.email || '') : '';
+  document.getElementById('sch-stu-mobile').value = st ? (st.mobile || '') : '';
+  document.getElementById('sch-stu-parent').value = st ? (st.parent_contact || '') : '';
+  document.getElementById('sch-stu-roll').value = st ? (st.roll_no || st.roll_number || '') : '';
+  document.getElementById('sch-stu-class').value = st ? (st.class_grade || st.class_name || '9th') : '9th';
+  document.getElementById('sch-stu-section').value = st ? (st.section || 'Vyas') : 'Vyas';
+  if (teamSel && st && st.team_id) teamSel.value = st.team_id;
+  document.getElementById('sch-stu-password').value = '';
+  document.getElementById('sch-stu-address').value = st ? (st.address || st.school_name || '') : (STATE.schoolInfo?.address || STATE.schoolInfo?.name || 'Maharishi Vidya Mandir Balaghat');
+
+  if (title) title.textContent = st ? `Edit Student: ${st.full_name}` : 'Enroll New Student';
+  if (modal) modal.classList.add('active');
+}
+
+function closeSchoolStudentModal() {
+  const modal = document.getElementById('modal-school-student');
+  if (modal) modal.classList.remove('active');
+}
+
+function openAddStudentModal() {
+  openSchoolStudentModal(null);
+}
+
+async function handleSchoolStudentSave(e) {
+  e.preventDefault();
+  const id = document.getElementById('sch-stu-id').value.trim();
+  const payload = {
+    full_name: document.getElementById('sch-stu-name').value.trim(),
+    email: document.getElementById('sch-stu-email').value.trim(),
+    mobile: document.getElementById('sch-stu-mobile').value.trim(),
+    parent_contact: document.getElementById('sch-stu-parent').value.trim(),
+    roll_no: document.getElementById('sch-stu-roll').value.trim(),
+    class_grade: document.getElementById('sch-stu-class').value.trim(),
+    section: document.getElementById('sch-stu-section').value.trim(),
+    team_id: document.getElementById('sch-stu-team').value,
+    address: document.getElementById('sch-stu-address').value.trim()
+  };
+  const pwd = document.getElementById('sch-stu-password').value.trim();
+  if (pwd) payload.password = pwd;
 
   try {
-    const res = await api('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({
-        role: 'student',
-        full_name: name,
-        email: email,
-        mobile: '9876543' + Math.floor(100 + Math.random() * 900),
-        password: 'Password@123',
-        confirm_password: 'Password@123',
-        school_name: 'PM SHRI Kendriya Vidyalaya Balaghat',
-        class_name: 'Class 10',
-        section: 'A',
-        roll_number: roll,
-        team_name: team,
-        parent_contact: '9826011111'
-      })
-    });
-    showToast(`Student ${name} successfully enrolled!`, 'success');
+    if (id) {
+      await api(`/api/school/students/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Student updated successfully!', 'success');
+    } else {
+      await api('/api/school/students', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Student enrolled successfully!', 'success');
+    }
+    closeSchoolStudentModal();
     loadTeacherRoster();
+    loadSchoolData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function deleteSchoolStudent(studentId, studentName) {
+  if (!confirm(`Remove student "${studentName}" from your school roster?`)) return;
+  try {
+    const res = await api(`/api/school/students/${studentId}`, { method: 'DELETE' });
+    showToast(res.message || 'Student removed', 'success');
+    loadTeacherRoster();
+    loadSchoolData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadSchoolAnnouncements() {
+  try {
+    const res = await api('/api/school/announcements');
+    const list = res.announcements || [];
+    STATE.schoolAnnouncementsList = list;
+    const tbody = document.getElementById('school-announcements-tbody');
+    if (!tbody) return;
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:24px; color:var(--text-muted);">No announcements posted yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(a => `
+      <tr>
+        <td>
+          <strong>${escapeHtml(a.title)}</strong>
+          <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(a.message || a.body || '')}</div>
+        </td>
+        <td><span class="status-pill accepted">${escapeHtml((a.target_role || 'student').toUpperCase())}</span></td>
+        <td><small>${escapeHtml(a.date || (a.created_at ? new Date(a.created_at).toLocaleDateString() : '—'))}</small></td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="editSchoolAnnouncement('${a.id}')">✏️ Edit</button>
+            <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteSchoolAnnouncement('${a.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function handleSchoolAnnouncementSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('sch-ann-id').value.trim();
+  const payload = {
+    title: document.getElementById('sch-ann-title').value.trim(),
+    target_role: document.getElementById('sch-ann-target').value,
+    message: document.getElementById('sch-ann-message').value.trim()
+  };
+  try {
+    if (id) {
+      await api(`/api/school/announcements/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Announcement updated!', 'success');
+    } else {
+      await api('/api/school/announcements', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Announcement posted!', 'success');
+    }
+    resetSchoolAnnouncementForm();
+    loadSchoolAnnouncements();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function editSchoolAnnouncement(annId) {
+  const ann = (STATE.schoolAnnouncementsList || []).find(a => a.id === annId);
+  if (!ann) return;
+  document.getElementById('sch-ann-id').value = ann.id;
+  document.getElementById('sch-ann-title').value = ann.title || '';
+  document.getElementById('sch-ann-target').value = ann.target_role || 'student';
+  document.getElementById('sch-ann-message').value = ann.message || ann.body || '';
+  document.getElementById('btn-sch-ann-submit').textContent = '💾 Update Announcement';
+  document.getElementById('btn-sch-ann-cancel').style.display = 'inline-flex';
+}
+
+function resetSchoolAnnouncementForm() {
+  document.getElementById('sch-ann-id').value = '';
+  document.getElementById('sch-ann-title').value = '';
+  document.getElementById('sch-ann-target').value = 'student';
+  document.getElementById('sch-ann-message').value = '';
+  document.getElementById('btn-sch-ann-submit').textContent = '📢 Post Announcement';
+  document.getElementById('btn-sch-ann-cancel').style.display = 'none';
+}
+
+async function deleteSchoolAnnouncement(annId) {
+  if (!confirm('Delete this announcement?')) return;
+  try {
+    const res = await api(`/api/school/announcements/${annId}`, { method: 'DELETE' });
+    showToast(res.message || 'Announcement deleted', 'success');
+    loadSchoolAnnouncements();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function loadSchoolProfile() {
+  try {
+    const res = await api('/api/school/profile');
+    const sch = res.school || {};
+    document.getElementById('sch-prof-name').value = sch.name || STATE.user?.school_name || '';
+    document.getElementById('sch-prof-code').value = sch.school_code || '';
+    document.getElementById('sch-prof-principal').value = sch.principal_name || '';
+    document.getElementById('sch-prof-phone').value = sch.phone || STATE.user?.mobile || '';
+    document.getElementById('sch-prof-address').value = sch.address || STATE.user?.address || '';
+    document.getElementById('sch-prof-city').value = sch.city || STATE.user?.city || 'Balaghat';
+    document.getElementById('sch-prof-pincode').value = sch.pincode || STATE.user?.pincode || '481001';
+    document.getElementById('sch-prof-about').value = sch.about || '';
+  } catch (err) {
+    showToast('Failed to load school profile: ' + err.message, 'error');
+  }
+}
+
+async function handleSchoolProfileSave(e) {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('sch-prof-name').value.trim(),
+    school_code: document.getElementById('sch-prof-code').value.trim(),
+    principal_name: document.getElementById('sch-prof-principal').value.trim(),
+    phone: document.getElementById('sch-prof-phone').value.trim(),
+    address: document.getElementById('sch-prof-address').value.trim(),
+    city: document.getElementById('sch-prof-city').value.trim(),
+    pincode: document.getElementById('sch-prof-pincode').value.trim(),
+    about: document.getElementById('sch-prof-about').value.trim(),
+    propagate_to_students: !!document.getElementById('sch-prof-propagate')?.checked
+  };
+  try {
+    const res = await api('/api/school/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+    if (STATE.user) {
+      STATE.user.school_name = res.school?.name || payload.name;
+      STATE.user.address = res.school?.address || payload.address;
+      if (STATE.user.role === 'school') {
+        STATE.user.full_name = STATE.user.school_name;
+        STATE.user.mobile = res.school?.phone ?? payload.phone;
+      }
+      updateUserUI();
+    }
+    showToast(res.message || 'School profile updated successfully!', 'success');
+    loadSchoolData();
   } catch (err) {
     showToast(err.message, 'error');
   }

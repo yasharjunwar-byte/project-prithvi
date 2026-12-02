@@ -79,10 +79,13 @@ router.post('/register', (req, res) => {
       child_school,
       child_name,
       relationship,
-      // Teacher specific
+      // Teacher & School specific
       designation,
       teacher_id_code,
       teacher_id,
+      school_code,
+      principal_name,
+      institute_name,
       // Organisation specific
       org_name,
       org_type,
@@ -101,8 +104,8 @@ router.post('/register', (req, res) => {
       });
     }
 
-    if (!full_name || !email || !mobile || !password) {
-      return res.status(400).json({ success: false, message: 'Full name, email, mobile, and password are required.' });
+    if (!full_name || !email || (!mobile && normalizedRole !== 'school') || !password) {
+      return res.status(400).json({ success: false, message: 'Full name, email, contact details, and password are required.' });
     }
 
     if (password !== confirm_password) {
@@ -118,19 +121,21 @@ router.post('/register', (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address.' });
     }
 
-    let cleanMobile = normalizePhone10(mobile);
-    if (cleanMobile.length !== 10) {
-      return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
+    let cleanMobile = '';
+    if (mobile && String(mobile).trim() !== '') {
+      cleanMobile = normalizePhone10(mobile);
+      if (cleanMobile.length !== 10) {
+        return res.status(400).json({ success: false, message: 'Please provide a valid 10-digit mobile number.' });
+      }
+      const existingMobile = db.find('users', u => u.mobile && normalizePhone10(u.mobile) === cleanMobile);
+      if (existingMobile) {
+        return res.status(400).json({ success: false, message: 'An account with this mobile number already exists. Please sign in using your mobile number.' });
+      }
     }
 
     const existingEmail = db.find('users', u => u.email.toLowerCase() === email.toLowerCase().trim());
     if (existingEmail) {
       return res.status(400).json({ success: false, message: 'An account with this email address already exists.' });
-    }
-
-    const existingMobile = db.find('users', u => u.mobile && normalizePhone10(u.mobile) === cleanMobile);
-    if (existingMobile) {
-      return res.status(400).json({ success: false, message: 'An account with this mobile number already exists. Please sign in using your mobile number.' });
     }
 
     const salt = bcrypt.genSaltSync(10);
@@ -158,13 +163,16 @@ router.post('/register', (req, res) => {
       const resolvedClass = (class_grade || class_name || 'Class 10').trim();
       const resolvedRoll = (roll_no || roll_number || '').trim();
       const resolvedStuId = (student_id_code || student_id || '').trim();
+      const resolvedSchoolName = (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
+      const matchedSchool = db.find('schools', s => (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase());
       newUser = {
         ...newUser,
         role: 'student',
         address: (address || 'Student Resident').trim(),
         city: (city || 'Balaghat').trim(),
         pincode: (pincode || '481001').replace(/\D/g, ''),
-        school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
+        school_id: matchedSchool ? matchedSchool.id : 'sch-001',
+        school_name: resolvedSchoolName,
         class_grade: resolvedClass,
         class_name: resolvedClass,
         section: (section || 'A').trim(),
@@ -189,15 +197,73 @@ router.post('/register', (req, res) => {
         status: 'pending_approval',
         verified: false
       };
-    } else if (normalizedRole === 'teacher' || normalizedRole === 'school') {
+    } else if (normalizedRole === 'school') {
+      const resolvedSchoolName = (school_name || institute_name || full_name || 'Partner School').trim();
+      const resolvedAddress = (address || resolvedSchoolName).trim();
+      const resolvedCity = (city || 'Balaghat').trim();
+      const resolvedPin = (pincode || '481001').replace(/\D/g, '');
+
+      let schoolRec = db.find('schools', s => (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase());
+      if (!schoolRec) {
+        const schId = 'sch-' + Date.now().toString().slice(-6);
+        schoolRec = db.insert('schools', {
+          id: schId,
+          name: resolvedSchoolName,
+          school_code: (school_code || '').trim(),
+          principal_name: (principal_name || full_name || '').trim(),
+          address: resolvedAddress,
+          city: resolvedCity,
+          state: 'Madhya Pradesh',
+          pincode: resolvedPin,
+          phone: cleanMobile || '',
+          email: email.toLowerCase().trim(),
+          status: 'pending_approval'
+        });
+        const defaultTeams = [
+          { key: 'A', name: 'Team A – Green Guardians', color: '#10b981' },
+          { key: 'B', name: 'Team B – Dust Busters', color: '#f59e0b' },
+          { key: 'C', name: 'Team C – Waste Management', color: '#3b82f6' },
+          { key: 'D', name: 'Team D – Smoke Prevention', color: '#ef4444' }
+        ];
+        defaultTeams.forEach(dt => {
+          db.insert('teams', {
+            id: `team-${schId.replace('sch-', '')}-${dt.key.toLowerCase()}`,
+            school_id: schId,
+            team_key: dt.key,
+            name: dt.name,
+            leader_name: 'To be assigned',
+            members_count: 0,
+            theme_color: dt.color
+          });
+        });
+      }
+
+      newUser = {
+        ...newUser,
+        role: 'school',
+        school_id: schoolRec.id,
+        school_name: resolvedSchoolName,
+        school_code: (school_code || schoolRec.school_code || '').trim(),
+        principal_name: (principal_name || full_name || '').trim(),
+        address: resolvedAddress,
+        city: resolvedCity,
+        pincode: resolvedPin,
+        approval_status: 'pending_approval',
+        status: 'pending_approval',
+        verified: false
+      };
+    } else if (normalizedRole === 'teacher') {
       const resolvedTeacherId = (teacher_id_code || teacher_id || '').trim();
+      const resolvedSchoolName = (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
+      const matchedSchool = db.find('schools', s => (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase());
       newUser = {
         ...newUser,
         role: 'teacher',
+        school_id: matchedSchool ? matchedSchool.id : 'sch-001',
         address: (address || 'School Campus').trim(),
         city: (city || 'Balaghat').trim(),
         pincode: (pincode || '481001').replace(/\D/g, ''),
-        school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
+        school_name: resolvedSchoolName,
         designation: (designation || 'Environmental Educator').trim(),
         teacher_id_code: resolvedTeacherId,
         teacher_id: resolvedTeacherId,
@@ -535,26 +601,50 @@ router.post('/reset-password', (req, res) => {
 // 6. PROFILE UPDATE & PHONE OTP EMAIL CHANGE
 // ==========================================
 router.put('/profile', requireAuth, (req, res) => {
-  const { full_name, mobile, address, city, pincode } = req.body;
+  const { full_name, mobile, address, city, pincode, school_name, school_code, principal_name } = req.body;
 
   const updates = {};
   if (full_name) updates.full_name = full_name.trim();
-  if (mobile !== undefined && String(mobile).trim() !== '') {
-    const normalizedMobile = normalizePhone10(mobile);
-    if (normalizedMobile.length !== 10) {
-      return res.status(400).json({ success: false, message: 'Please enter a valid 10-digit mobile number.' });
+  if (mobile !== undefined) {
+    const trimmedMob = String(mobile).trim();
+    if (trimmedMob === '') {
+      if (req.user.role === 'school') {
+        updates.mobile = '';
+      }
+    } else {
+      const normalizedMobile = normalizePhone10(mobile);
+      if (normalizedMobile.length !== 10) {
+        return res.status(400).json({ success: false, message: 'Please enter a valid 10-digit mobile number.' });
+      }
+      const duplicate = db.find('users', u => u.id !== req.user.id && u.mobile && normalizePhone10(u.mobile) === normalizedMobile);
+      if (duplicate) {
+        return res.status(409).json({ success: false, message: 'This mobile number is already registered with another account.' });
+      }
+      updates.mobile = normalizedMobile;
     }
-    const duplicate = db.find('users', u => u.id !== req.user.id && u.mobile && normalizePhone10(u.mobile) === normalizedMobile);
-    if (duplicate) {
-      return res.status(409).json({ success: false, message: 'This mobile number is already registered with another account.' });
-    }
-    updates.mobile = normalizedMobile;
   }
   if (address) updates.address = address.trim();
   if (city) updates.city = city.trim();
   if (pincode) updates.pincode = pincode.replace(/\D/g, '');
+  if (school_name && (req.user.role === 'school' || req.user.role === 'teacher')) updates.school_name = school_name.trim();
+  if (school_code !== undefined && req.user.role === 'school') updates.school_code = String(school_code).trim();
+  if (principal_name !== undefined && req.user.role === 'school') updates.principal_name = String(principal_name).trim();
 
   const updated = db.update('users', req.user.id, updates);
+
+  if (req.user.role === 'school' && updated.school_id) {
+    const schUpdates = {};
+    if (updates.school_name || updates.full_name) schUpdates.name = updates.school_name || updates.full_name;
+    if (updates.address) schUpdates.address = updates.address;
+    if (updates.city) schUpdates.city = updates.city;
+    if (updates.pincode) schUpdates.pincode = updates.pincode;
+    if (updates.mobile !== undefined) schUpdates.phone = updates.mobile;
+    if (updates.school_code !== undefined) schUpdates.school_code = updates.school_code;
+    if (updates.principal_name !== undefined) schUpdates.principal_name = updates.principal_name;
+    if (Object.keys(schUpdates).length > 0) {
+      db.update('schools', updated.school_id, schUpdates);
+    }
+  }
 
   return res.json({
     success: true,
