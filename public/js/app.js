@@ -84,11 +84,14 @@ function formatRoleName(role) {
     student: 'Student',
     teacher: 'Teacher / Educator',
     parent: 'Parent / Guardian',
-    corporation: 'Collection Partner',
+    organisation: 'Corporation / Organisation',
+    authority: 'Collection Authority',
+    corporation: 'Corporation / Organisation',
     user: 'Citizen',
+    citizen: 'Local User / Citizen',
     local_user: 'Citizen'
   };
-  return map[role] || role;
+  return map[(role || '').toLowerCase()] || role;
 }
 
 // ============================================================================
@@ -271,7 +274,7 @@ function updateUserUI() {
   if (wasteAddress && !wasteAddress.value) wasteAddress.value = u.address || '';
 
   const wasteCity = document.getElementById('input-waste-city');
-  if (wasteCity && !wasteCity.value) wasteCity.value = u.city || 'Indore';
+  if (wasteCity && !wasteCity.value) wasteCity.value = u.city || 'Balaghat';
 
   const wastePin = document.getElementById('input-waste-pincode');
   if (wastePin && !wastePin.value) wastePin.value = u.pincode || '';
@@ -424,6 +427,10 @@ function renderRoleSidebar(user) {
         <span class="nav-icon">⏳</span>
         <span>Pending Approvals</span>
       </div>
+      <div class="nav-item" onclick="switchTab('admin-panel'); switchAdminSubtab('announcements');">
+        <span class="nav-icon">📢</span>
+        <span>Announcements</span>
+      </div>
       <div class="nav-item" onclick="switchTab('admin-panel'); switchAdminSubtab('users');">
         <span class="nav-icon">👥</span>
         <span>All Users (5 Roles)</span>
@@ -436,9 +443,17 @@ function renderRoleSidebar(user) {
         <span class="nav-icon">🏢</span>
         <span>Collection Partners</span>
       </div>
+      <div class="nav-item" onclick="switchTab('admin-panel'); switchAdminSubtab('store');">
+        <span class="nav-icon">🎁</span>
+        <span>Rewards Store CMS</span>
+      </div>
       <div class="nav-item" onclick="switchTab('admin-panel'); switchAdminSubtab('settings');">
         <span class="nav-icon">⚙️</span>
-        <span>Points & XP Rates</span>
+        <span>Categories &amp; Rates</span>
+      </div>
+      <div class="nav-item" onclick="switchTab('admin-panel'); switchAdminSubtab('cms');">
+        <span class="nav-icon">📝</span>
+        <span>Website CMS</span>
       </div>
       <div class="nav-item" onclick="switchTab('admin-panel'); switchAdminSubtab('audit');">
         <span class="nav-icon">📜</span>
@@ -691,8 +706,8 @@ async function handleRegisterSubmit(e) {
     showToast('Please enter a valid 10-digit mobile number', 'error');
     return;
   }
-  if (!password || password.length < 6) {
-    showToast('Password must be at least 6 characters long', 'error');
+  if (!password || password.length < 8) {
+    showToast('Password must be at least 8 characters long', 'error');
     return;
   }
   if (password !== confirm_password) {
@@ -710,32 +725,44 @@ async function handleRegisterSubmit(e) {
   };
 
   if (role === 'student') {
-    payload.school_name = (document.getElementById('reg-stu-school')?.value || 'Kendriya Vidyalaya No. 1, Simrol').trim();
-    payload.class_name = (document.getElementById('reg-stu-class')?.value || 'Class 10A').trim();
-    payload.roll_number = (document.getElementById('reg-stu-roll')?.value || '101').trim();
-    payload.student_id = (document.getElementById('reg-stu-id')?.value || '').trim();
+    payload.school_name = (document.getElementById('reg-stu-school')?.value || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
+    const stuClass = (document.getElementById('reg-stu-class')?.value || 'Class 10A').trim();
+    const stuRoll = (document.getElementById('reg-stu-roll')?.value || '').trim();
+    const stuId = (document.getElementById('reg-stu-id')?.value || '').trim();
+    payload.class_grade = stuClass;
+    payload.class_name = stuClass;
+    payload.roll_no = stuRoll;
+    payload.roll_number = stuRoll;
+    payload.student_id_code = stuId;
+    payload.student_id = stuId;
     payload.parent_contact = (document.getElementById('reg-stu-parent-contact')?.value || cleanMobile).trim();
   } else if (role === 'parent') {
-    payload.address = (document.getElementById('reg-par-address')?.value || 'Indore').trim();
-    payload.child_school = (document.getElementById('reg-par-school')?.value || 'Kendriya Vidyalaya No. 1, Simrol').trim();
-    payload.child_name = (document.getElementById('reg-par-child-name')?.value || 'Student Cadet').trim();
+    payload.address = (document.getElementById('reg-par-address')?.value || 'Balaghat').trim();
+    const childSchool = (document.getElementById('reg-par-school')?.value || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
+    payload.child_school_name = childSchool;
+    payload.child_school = childSchool;
+    payload.child_name = (document.getElementById('reg-par-child-name')?.value || '').trim();
     payload.relationship = document.getElementById('reg-par-relationship')?.value || 'Parent';
   } else if (role === 'teacher') {
-    payload.school_name = (document.getElementById('reg-teach-school')?.value || 'Kendriya Vidyalaya No. 1, Simrol').trim();
+    payload.school_name = (document.getElementById('reg-teach-school')?.value || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
     payload.designation = (document.getElementById('reg-teach-designation')?.value || 'Environmental Science Teacher').trim();
-    payload.teacher_id = (document.getElementById('reg-teach-id')?.value || '').trim();
+    const tId = (document.getElementById('reg-teach-id')?.value || '').trim();
+    payload.teacher_id_code = tId;
+    payload.teacher_id = tId;
   } else if (role === 'organisation') {
     payload.org_type = document.getElementById('reg-org-type')?.value || 'Municipal Corporation';
     payload.org_name = (document.getElementById('reg-org-name')?.value || full_name).trim();
     payload.org_reg_no = (document.getElementById('reg-org-regno')?.value || '').trim();
-    payload.representative_name = (document.getElementById('reg-org-rep')?.value || full_name).trim();
+    const rep = (document.getElementById('reg-org-rep')?.value || full_name).trim();
+    payload.authorized_rep_name = rep;
+    payload.representative_name = rep;
     payload.address = (document.getElementById('reg-org-address')?.value || 'Operating Depot').trim();
-    payload.city = (document.getElementById('reg-org-city')?.value || 'Indore').trim();
-    payload.pincode = (document.getElementById('reg-org-pincode')?.value || '452020').trim();
+    payload.city = (document.getElementById('reg-org-city')?.value || 'Balaghat').trim();
+    payload.pincode = (document.getElementById('reg-org-pincode')?.value || '481001').trim();
   } else {
-    payload.address = (document.getElementById('reg-cit-address')?.value || 'Indore Residential').trim();
-    payload.city = (document.getElementById('reg-cit-city')?.value || 'Indore').trim();
-    payload.pincode = (document.getElementById('reg-cit-pincode')?.value || '452010').trim();
+    payload.address = (document.getElementById('reg-cit-address')?.value || 'Balaghat Residential').trim();
+    payload.city = (document.getElementById('reg-cit-city')?.value || 'Balaghat').trim();
+    payload.pincode = (document.getElementById('reg-cit-pincode')?.value || '481001').trim();
   }
 
   try {
@@ -765,34 +792,8 @@ async function handleRegisterSubmit(e) {
   }
 }
 
-async function demoLogin(email) {
-  try {
-    let res;
-    try {
-      res = await api('/api/auth/demo-switch', {
-        method: 'POST',
-        body: JSON.stringify({ identifier: email })
-      });
-    } catch (e) {
-      res = await api('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ identifier: email, password: 'Prithvi@2026' })
-      });
-    }
-
-    STATE.token = res.token;
-    STATE.user = res.user;
-    localStorage.setItem('prithvi_token', res.token);
-
-    showAppShell();
-    updateUserUI();
-    showToast(`Logged in as ${res.user.full_name} (${res.user.role.toUpperCase()})`, 'success');
-
-    switchTab(getRoleHomeTab(res.user.role));
-    loadNotifications();
-  } catch (err) {
-    showToast(err.message, 'error');
-  }
+async function demoLogin() {
+  openAuthModal('login');
 }
 
 function logoutUser() {
@@ -888,7 +889,7 @@ function switchTab(tabId) {
     'reward-points': { title: 'Reward Points Balance', sub: 'Verified point ledger and active conversion rates' },
     'xp': { title: 'Experience Points (XP)', sub: 'Credibility milestone tracking and participation tier' },
     'rewards-store': { title: 'Eco-Essentials Rewards Store', sub: 'Redeem your verified points for daily essentials' },
-    'leaderboard': { title: 'Community Leaderboard', sub: 'Top environmental contributors across Indore' },
+    'leaderboard': { title: 'Community Leaderboard', sub: 'Top environmental contributors across the community' },
     'impact': { title: 'Environmental Analytics', sub: '100% verified metrics from municipal weigh-ins and schools' },
     'profile': { title: 'My Profile', sub: 'Manage personal and pickup contact details' },
     'settings': { title: 'Settings', sub: 'Platform preferences and environmental theme modes' },
@@ -903,6 +904,7 @@ function switchTab(tabId) {
 
   // Trigger data loaders
   if (tabId === 'overview') loadOverviewData();
+  else if (tabId === 'submit-waste') loadSubmitWasteCategories();
   else if (tabId === 'student-dash') loadStudentDashboard();
   else if (tabId === 'parent-dash') loadParentDashboard();
   else if (tabId === 'my-requests') loadMyRequests();
@@ -931,14 +933,51 @@ function scrollToSection(id) {
 // CITIZEN: WASTE SUBMISSION WORKFLOW
 // ============================================================================
 
+function getCategoryIcon(catId) {
+  if (catId === 'cat-non-agri') return '♻️';
+  if (catId === 'cat-agri') return '🌾';
+  if (catId === 'cat-ewaste') return '🔋';
+  if (catId === 'cat-other') return '📦';
+  return '🌿';
+}
+
+async function loadSubmitWasteCategories() {
+  try {
+    const res = await api('/api/public/categories');
+    const cats = res.categories || [];
+    STATE.categories = cats;
+    const container = document.getElementById('submit-categories-group');
+    if (container && cats.length > 0) {
+      const selected = STATE.selectedCategory || cats[0].id;
+      container.innerHTML = cats.map(c => `
+        <div class="category-select-card ${c.id === selected ? 'selected' : ''}" id="cat-card-${c.id}" onclick="selectWasteCategory('${c.id}')">
+          <div class="cat-badge">${c.points_per_kg || 10} Pts / kg</div>
+          <div class="cat-icon-lg">${getCategoryIcon(c.id)}</div>
+          <div class="cat-title">${escapeHtml(c.name)}</div>
+          <div class="cat-desc">${escapeHtml(c.description || '')}</div>
+          <div class="cat-routing-target">🚛 Auto-routed to: ${escapeHtml(c.target_authority || 'Collection Authority')}</div>
+        </div>
+      `).join('');
+      const hidden = document.getElementById('input-waste-category');
+      if (hidden) hidden.value = selected;
+    }
+  } catch (err) {
+    console.warn('Could not refresh categories:', err);
+  }
+}
+
 function selectWasteCategory(catId) {
   STATE.selectedCategory = catId;
-  document.getElementById('input-waste-category').value = catId;
+  const hidden = document.getElementById('input-waste-category');
+  if (hidden) hidden.value = catId;
 
-  document.querySelectorAll('.category-select-card').forEach(c => c.classList.remove('selected'));
-  if (catId === 'cat-non-agri') document.getElementById('cat-card-non-agri').classList.add('selected');
-  else if (catId === 'cat-agri') document.getElementById('cat-card-agri').classList.add('selected');
-  else if (catId === 'cat-ewaste') document.getElementById('cat-card-ewaste').classList.add('selected');
+  document.querySelectorAll('#submit-categories-group .category-select-card').forEach(c => c.classList.remove('selected'));
+  const targetCard = document.getElementById(`cat-card-${catId}`) ||
+                     document.getElementById(catId === 'cat-non-agri' ? 'cat-card-non-agri' :
+                                             catId === 'cat-agri' ? 'cat-card-agri' :
+                                             catId === 'cat-ewaste' ? 'cat-card-ewaste' :
+                                             catId === 'cat-other' ? 'cat-card-other' : '');
+  if (targetCard) targetCard.classList.add('selected');
 }
 
 async function handleWasteSubmit(e) {
@@ -972,7 +1011,8 @@ async function handleWasteSubmit(e) {
     const fallbacks = {
       'cat-non-agri': '/assets/sample-plastic.jpg',
       'cat-agri': '/assets/sample-agri.jpg',
-      'cat-ewaste': '/assets/sample-ewaste.jpg'
+      'cat-ewaste': '/assets/sample-ewaste.jpg',
+      'cat-other': '/assets/sample-generic.jpg'
     };
     formData.append('photo_fallback', fallbacks[category_id] || '/assets/sample-generic.jpg');
   }
@@ -987,6 +1027,23 @@ async function handleWasteSubmit(e) {
     document.getElementById('form-submit-waste').reset();
     initDefaultDate();
     switchTab('my-requests');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function handleUserPasswordChange(e) {
+  e.preventDefault();
+  const current_password = document.getElementById('user-curr-password').value;
+  const new_password = document.getElementById('user-new-password').value;
+  const confirm_password = document.getElementById('user-conf-password').value;
+  try {
+    const res = await api('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ current_password, new_password, confirm_password })
+    });
+    showToast(res.message || 'Password updated successfully!', 'success');
+    document.getElementById('form-user-change-password').reset();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -1497,6 +1554,11 @@ async function handleVerificationSubmit(e) {
 // ============================================================================
 
 async function loadSchoolData() {
+  const teachBanner = document.getElementById('teach-pending-banner');
+  if (teachBanner && STATE.user) {
+    const isTeacherPending = STATE.user.role === 'teacher' && (STATE.user.status === 'pending_approval' || STATE.user.approval_status === 'pending_approval');
+    teachBanner.style.display = isTeacherPending ? 'flex' : 'none';
+  }
   try {
     // 1. Load Monthly Standings
     const standRes = await api('/api/school/monthly-standings');
@@ -1642,7 +1704,7 @@ function closeCertificateModal() {
 // ============================================================================
 
 function switchAdminSubtab(subtab) {
-  const tabs = ['overview', 'announcements', 'users', 'records', 'approvals', 'activities', 'founders', 'gallery', 'milestones', 'achievements', 'cms', 'settings', 'audit'];
+  const tabs = ['overview', 'approvals', 'announcements', 'users', 'links', 'authorities', 'records', 'activities', 'store', 'founders', 'gallery', 'milestones', 'achievements', 'cms', 'settings', 'audit'];
   tabs.forEach(k => {
     const tabEl = document.getElementById(`admin-subtab-${k}`);
     const btnEl = document.getElementById(`btn-admin-tab-${k}`);
@@ -1654,11 +1716,14 @@ function switchAdminSubtab(subtab) {
   });
 
   if (subtab === 'overview') loadAdminOverview();
+  else if (subtab === 'approvals') loadAdminApprovals();
   else if (subtab === 'announcements') loadAdminAnnouncements();
   else if (subtab === 'users') loadAdminUsers();
+  else if (subtab === 'links') loadAdminLinks();
+  else if (subtab === 'authorities') loadAdminAuthorities();
   else if (subtab === 'records') loadAdminRecords();
-  else if (subtab === 'approvals') loadAdminApprovals();
   else if (subtab === 'activities') loadAdminActivities();
+  else if (subtab === 'store') loadAdminStore();
   else if (subtab === 'founders') loadAdminFounders();
   else if (subtab === 'gallery') loadAdminGallery();
   else if (subtab === 'milestones') loadAdminMilestones();
@@ -1679,21 +1744,22 @@ async function loadAdminAnnouncements() {
     if (!tbody) return;
 
     if (announcements.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No announcements broadcasted yet. Click "📢 + New Broadcast" above to publish one.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">No announcements published right now. Click "📢 + New Broadcast" above to create one.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = announcements.map(a => `
       <tr>
-        <td><strong>${a.title}</strong></td>
+        <td><strong>${escapeHtml(a.title)}</strong></td>
         <td><small>${a.date || (a.created_at ? new Date(a.created_at).toLocaleDateString() : 'Recent')}</small></td>
         <td><span class="status-pill ${a.target_role === 'all' ? 'accepted' : 'scheduled'}">${formatRoleName(a.target_role || 'all')}</span></td>
         <td style="max-width:320px; font-size:0.85rem; color:var(--text-subtle);">${escapeHtml(a.message || a.body || '')}</td>
-        <td><small>${a.created_by || 'Admin'}</small></td>
+        <td><small>${escapeHtml(a.created_by || 'Admin')}</small></td>
         <td>
-          <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.8rem; padding:4px 10px;" onclick="adminDeleteAnnouncement('${a.id}', '${(a.title || '').replace(/'/g, "\\'")}')">
-            🗑️ Delete
-          </button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="font-size:0.78rem; padding:4px 8px;" onclick="openAdminEditAnnouncementModal('${a.id}')">✏️ Edit</button>
+            <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.78rem; padding:4px 8px;" onclick="adminDeleteAnnouncement('${a.id}', '${escapeHtml(a.title || '').replace(/'/g, "\\'")}')">🗑️ Delete</button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -1712,8 +1778,21 @@ async function adminDeleteAnnouncement(id, title) {
     loadAdminAnnouncements();
     if (typeof loadNotifications === 'function') loadNotifications();
     if (typeof loadParentDashboard === 'function' && STATE.activeTab === 'parent-dash') loadParentDashboard();
+    if (typeof loadStudentDashboard === 'function' && STATE.activeTab === 'student-dash') loadStudentDashboard();
   } catch (err) {
     showToast(err.message || 'Failed to delete announcement.', 'error');
+  }
+}
+
+async function adminClearAllAnnouncements() {
+  if (!confirm('Clear ALL announcements and announcement notifications from the platform? This cannot be undone.')) return;
+  try {
+    const res = await api('/api/admin/announcements', { method: 'DELETE' });
+    showToast(res.message || 'All announcements cleared!', 'success');
+    loadAdminAnnouncements();
+    if (typeof loadNotifications === 'function') loadNotifications();
+  } catch (err) {
+    showToast(err.message, 'error');
   }
 }
 
@@ -1744,6 +1823,13 @@ async function loadAdminOverview() {
 
     const elAuth = document.getElementById('admin-metric-authorities');
     if (elAuth) elAuth.textContent = s.authorities_count || 0;
+
+    const badgeEl = document.getElementById('admin-approvals-badge');
+    if (badgeEl) {
+      const pCount = s.pending_approvals_count || 0;
+      badgeEl.textContent = pCount;
+      badgeEl.style.display = pCount > 0 ? 'inline-block' : 'none';
+    }
 
     // Load recent audit logs
     const auditRes = await api('/api/admin/audit-logs');
@@ -1825,6 +1911,10 @@ function openAdminAddUserModal() {
   document.getElementById('admin-user-status').value = 'active';
   document.getElementById('admin-user-password').value = '';
   document.getElementById('admin-user-password').required = true;
+  document.getElementById('admin-user-points').value = 0;
+  document.getElementById('admin-user-xp').value = 0;
+  document.getElementById('admin-user-city').value = 'Balaghat';
+  document.getElementById('admin-user-pincode').value = '481001';
   document.getElementById('admin-user-address').value = '';
   document.getElementById('modal-admin-user').classList.add('active');
 }
@@ -1844,7 +1934,11 @@ async function openAdminEditUserModal(userId) {
     document.getElementById('admin-user-status').value = user.status || 'active';
     document.getElementById('admin-user-password').value = '';
     document.getElementById('admin-user-password').required = false;
-    document.getElementById('admin-user-address').value = user.address || '';
+    document.getElementById('admin-user-points').value = user.reward_points || 0;
+    document.getElementById('admin-user-xp').value = user.xp || 0;
+    document.getElementById('admin-user-city').value = user.city || 'Balaghat';
+    document.getElementById('admin-user-pincode').value = user.pincode || '481001';
+    document.getElementById('admin-user-address').value = user.address || user.org_name || user.school_name || '';
     document.getElementById('modal-admin-user').classList.add('active');
   } catch (err) {
     showToast(err.message, 'error');
@@ -1864,18 +1958,20 @@ async function handleAdminUserSubmit(e) {
   const role = document.getElementById('admin-user-role').value;
   const status = document.getElementById('admin-user-status').value;
   const password = document.getElementById('admin-user-password').value;
+  const reward_points = document.getElementById('admin-user-points').value;
+  const xp = document.getElementById('admin-user-xp').value;
+  const city = document.getElementById('admin-user-city').value.trim();
+  const pincode = document.getElementById('admin-user-pincode').value.trim();
   const address = document.getElementById('admin-user-address').value.trim();
 
   try {
     if (id) {
-      // Update
-      const body = { full_name, mobile, role, status, address };
+      const body = { full_name, email, mobile, role, status, address, city, pincode, reward_points, xp };
       if (password) body.reset_password = password;
       const res = await api(`/api/admin/users/${id}`, { method: 'PUT', body: JSON.stringify(body) });
       showToast(res.message || 'User updated successfully', 'success');
     } else {
-      // Create
-      const body = { full_name, email, mobile, role, status, password, address };
+      const body = { full_name, email, mobile, role, status, password, address, city, pincode, reward_points, xp };
       const res = await api('/api/admin/users', { method: 'POST', body: JSON.stringify(body) });
       showToast(res.message || 'User created successfully', 'success');
     }
@@ -1963,8 +2059,11 @@ function openAdminAddRecordModal() {
   document.getElementById('admin-record-category').value = 'cat-non-agri';
   document.getElementById('admin-record-waste-type').value = '';
   document.getElementById('admin-record-qty').value = '';
+  document.getElementById('admin-record-verified-qty').value = '';
   document.getElementById('admin-record-unit').value = 'kg';
   document.getElementById('admin-record-status').value = 'Verified';
+  document.getElementById('admin-record-points').value = '';
+  document.getElementById('admin-record-city').value = 'Balaghat';
   document.getElementById('admin-record-address').value = 'Balaghat';
   document.getElementById('modal-admin-record').classList.add('active');
 }
@@ -1981,8 +2080,11 @@ async function openAdminEditRecordModal(recordId) {
     document.getElementById('admin-record-category').value = record.category_id || 'cat-non-agri';
     document.getElementById('admin-record-waste-type').value = record.waste_type || '';
     document.getElementById('admin-record-qty').value = record.estimated_qty || '';
+    document.getElementById('admin-record-verified-qty').value = record.verified_qty || '';
     document.getElementById('admin-record-unit').value = record.unit || 'kg';
     document.getElementById('admin-record-status').value = record.status || 'Verified';
+    document.getElementById('admin-record-points').value = record.verified_points || '';
+    document.getElementById('admin-record-city').value = record.city || 'Balaghat';
     document.getElementById('admin-record-address').value = record.address || '';
     document.getElementById('modal-admin-record').classList.add('active');
   } catch (err) {
@@ -1999,24 +2101,34 @@ async function handleAdminRecordSubmit(e) {
   const id = document.getElementById('admin-record-id').value;
   const user_name = document.getElementById('admin-record-user').value.trim();
   const category_id = document.getElementById('admin-record-category').value;
-  const category_name = category_id === 'cat-agri' ? 'Agricultural Waste' : category_id === 'cat-ewaste' ? 'E-Waste' : 'Non-Agricultural Waste';
+  const category_name = category_id === 'cat-agri' ? 'Agricultural Waste' :
+                        category_id === 'cat-ewaste' ? 'E-Waste' :
+                        category_id === 'cat-other' ? 'Other Waste' : 'Non-Agricultural Waste';
   const waste_type = document.getElementById('admin-record-waste-type').value.trim();
   const estimated_qty = parseFloat(document.getElementById('admin-record-qty').value);
+  const verRaw = document.getElementById('admin-record-verified-qty').value;
+  const verified_qty = verRaw !== '' ? parseFloat(verRaw) : (status === 'Verified' ? estimated_qty : null);
   const unit = document.getElementById('admin-record-unit').value;
   const status = document.getElementById('admin-record-status').value;
+  const ptsRaw = document.getElementById('admin-record-points').value;
+  const verified_points = ptsRaw !== '' ? parseInt(ptsRaw, 10) : undefined;
+  const city = document.getElementById('admin-record-city').value.trim();
   const address = document.getElementById('admin-record-address').value.trim();
+
+  const payload = { user_name, category_id, category_name, waste_type, estimated_qty, verified_qty, unit, status, city, address };
+  if (verified_points !== undefined && !isNaN(verified_points)) payload.verified_points = verified_points;
 
   try {
     if (id) {
       await api(`/api/admin/records/${id}`, {
         method: 'PUT',
-        body: JSON.stringify({ user_name, category_id, category_name, waste_type, estimated_qty, unit, status, address })
+        body: JSON.stringify(payload)
       });
       showToast('Record updated successfully', 'success');
     } else {
       await api('/api/admin/records', {
         method: 'POST',
-        body: JSON.stringify({ user_name, category_id, category_name, waste_type, estimated_qty, unit, status, address })
+        body: JSON.stringify(payload)
       });
       showToast('Record created successfully', 'success');
     }
@@ -2040,36 +2152,126 @@ async function adminDeleteRecord(recordId) {
   }
 }
 
-// 4. Pending Approvals
+// 4. Unified Pending Approvals (Organisations, Teachers, Parents, Students)
 async function loadAdminApprovals() {
   try {
     const res = await api('/api/admin/pending-approvals');
-    const list = res.pending_accounts || [];
+    let list = res.pending_accounts || [];
+    const roleFilter = document.getElementById('admin-approvals-filter-role')?.value || 'all';
+    const badgeEl = document.getElementById('admin-approvals-badge');
+    if (badgeEl) {
+      badgeEl.textContent = list.length;
+      badgeEl.style.display = list.length > 0 ? 'inline-block' : 'none';
+    }
+
+    if (roleFilter && roleFilter !== 'all') {
+      list = list.filter(item => (item.role || '').toLowerCase() === roleFilter.toLowerCase());
+    }
+
     const tbody = document.getElementById('admin-approvals-tbody');
     if (!tbody) return;
 
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No pending organisations or teacher accounts awaiting approval. All clear!</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No pending approval requests for the selected filter. All clear!</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = list.map(item => `
+    tbody.innerHTML = list.map(item => {
+      const r = (item.role || '').toLowerCase();
+      let detailLine = '';
+      let verifInfo = '';
+      if (r === 'organisation' || r === 'authority') {
+        detailLine = `Type: ${escapeHtml(item.org_type || 'Organisation')} &bull; Rep: ${escapeHtml(item.authorized_rep_name || item.representative_name || item.full_name)}`;
+        verifInfo = `Reg: ${escapeHtml(item.org_reg_no || 'Not provided')}`;
+      } else if (r === 'teacher' || r === 'school') {
+        detailLine = `${escapeHtml(item.designation || 'Teacher')} &bull; ${escapeHtml(item.school_name || 'School')}`;
+        verifInfo = `ID: ${escapeHtml(item.teacher_id_code || item.teacher_id || 'Pending')}`;
+      } else if (r === 'parent') {
+        detailLine = `Relation: ${escapeHtml(item.relationship || 'Parent')} &bull; School: ${escapeHtml(item.child_school_name || 'School')}`;
+        verifInfo = `Child: ${escapeHtml(item.child_name || 'Not specified')}`;
+      } else {
+        detailLine = escapeHtml(item.school_name || item.city || '');
+        verifInfo = escapeHtml(item.student_id_code || item.roll_no || 'Pending');
+      }
+
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(item.org_name || item.full_name)}</strong>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.full_name)}</div>
+          </td>
+          <td>
+            <span class="status-pill scheduled">${formatRoleName(item.role)}</span>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${detailLine}</div>
+          </td>
+          <td>
+            <div><small>${escapeHtml(item.email)}</small></div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(item.mobile || '—')}</div>
+          </td>
+          <td><small>${escapeHtml(item.city || 'Balaghat')} (${escapeHtml(item.pincode || '481001')})</small></td>
+          <td><div style="font-family:monospace; font-size:0.8rem;">${verifInfo}</div></td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-primary" style="padding:4px 10px; font-size:0.78rem;" onclick="adminApproveAccount('${item.id}')">✅ Approve</button>
+              <button class="btn-danger" style="padding:4px 10px; font-size:0.78rem;" onclick="adminRejectAccount('${item.id}')">❌ Reject</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminApproveAccount(userId) {
+  try {
+    const res = await api(`/api/admin/approve-account/${userId}`, { method: 'POST', body: JSON.stringify({}) });
+    showToast(res.message || 'Account officially approved!', 'success');
+    loadAdminApprovals();
+    loadAdminOverview();
+    loadNotifications();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminRejectAccount(userId) {
+  const reason = prompt('Reason for declining registration:', 'Verification details could not be validated.');
+  if (reason === null) return;
+  try {
+    const res = await api(`/api/admin/reject-account/${userId}`, { method: 'POST', body: JSON.stringify({ reason }) });
+    showToast(res.message || 'Account declined.', 'info');
+    loadAdminApprovals();
+    loadAdminOverview();
+    loadNotifications();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 4B. Parent-Student Links Management
+async function loadAdminLinks() {
+  try {
+    const res = await api('/api/admin/parent-links');
+    const links = res.links || [];
+    const tbody = document.getElementById('admin-links-tbody');
+    if (!tbody) return;
+    if (links.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No parent–student links yet.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = links.map(l => `
       <tr>
-        <td>
-          <strong>${item.org_name || item.full_name}</strong>
-          <div style="font-size:0.75rem; color:var(--text-muted);">Rep: ${item.representative_name || item.full_name}</div>
-        </td>
-        <td><span class="status-pill scheduled">${(item.org_type || item.role).toUpperCase()}</span></td>
-        <td>
-          <div>${item.email}</div>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${item.mobile}</div>
-        </td>
-        <td>${item.city || 'Balaghat'} (${item.pincode || '481001'})</td>
-        <td><div style="font-family:monospace; font-size:0.8rem;">${item.org_reg_no || item.teacher_id || 'REG-PENDING'}</div></td>
+        <td><strong>${escapeHtml(l.parent_name)}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(l.parent_email || '')}</div></td>
+        <td><strong>${escapeHtml(l.student_name)}</strong></td>
+        <td><small>${escapeHtml(l.school_name || '')}</small></td>
+        <td>${escapeHtml(l.relationship || 'Parent')}</td>
+        <td><span class="status-pill ${l.status === 'verified' ? 'verified' : 'scheduled'}">${l.status}</span></td>
         <td>
           <div style="display:flex; gap:6px;">
-            <button class="btn-primary" style="padding:4px 10px; font-size:0.78rem;" onclick="adminApproveAccount('${item.id}')">✅ Approve</button>
-            <button class="btn-danger" style="padding:4px 10px; font-size:0.78rem;" onclick="adminRejectAccount('${item.id}')">❌ Reject</button>
+            ${l.status !== 'verified' ? `<button class="btn-primary" style="padding:3px 8px; font-size:0.75rem;" onclick="adminVerifyLink('${l.id}')">✅ Verify</button>` : ''}
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteLink('${l.id}')">🗑️</button>
           </div>
         </td>
       </tr>
@@ -2079,23 +2281,309 @@ async function loadAdminApprovals() {
   }
 }
 
-async function adminApproveAccount(userId) {
+async function openAdminAddLinkModal() {
   try {
-    const res = await api(`/api/admin/approve-account/${userId}`, { method: 'POST' });
-    showToast(res.message || 'Account officially approved!', 'success');
-    loadAdminApprovals();
+    const res = await api('/api/admin/parent-links');
+    const parents = res.parents || [];
+    const students = res.students || [];
+    const pSel = document.getElementById('admin-link-parent');
+    const sSel = document.getElementById('admin-link-student');
+    if (pSel) pSel.innerHTML = parents.length ? parents.map(p => `<option value="${p.id}">${escapeHtml(p.full_name)} (${escapeHtml(p.email)})</option>`).join('') : '<option value="">No parents registered</option>';
+    if (sSel) sSel.innerHTML = students.length ? students.map(s => `<option value="${s.id}">${escapeHtml(s.full_name)} (${escapeHtml(s.class_grade || '')})</option>`).join('') : '<option value="">No students registered</option>';
+    document.getElementById('modal-admin-link').classList.add('active');
   } catch (err) {
     showToast(err.message, 'error');
   }
 }
 
-async function adminRejectAccount(userId) {
-  const reason = prompt('Reason for rejecting account registration:', 'Invalid registration document or jurisdiction.');
-  if (reason === null) return;
+function closeAdminLinkModal() {
+  document.getElementById('modal-admin-link').classList.remove('active');
+}
+
+async function handleAdminLinkSubmit(e) {
+  e.preventDefault();
+  const parent_id = document.getElementById('admin-link-parent').value;
+  const student_id = document.getElementById('admin-link-student').value;
+  const relationship = document.getElementById('admin-link-rel').value;
   try {
-    const res = await api(`/api/admin/reject-account/${userId}`, { method: 'POST', body: JSON.stringify({ reason }) });
-    showToast(res.message || 'Account rejected.', 'info');
-    loadAdminApprovals();
+    await api('/api/admin/parent-links', { method: 'POST', body: JSON.stringify({ parent_id, student_id, relationship }) });
+    showToast('Parent–Student link created!', 'success');
+    closeAdminLinkModal();
+    loadAdminLinks();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminVerifyLink(id) {
+  try {
+    await api(`/api/admin/parent-links/${id}`, { method: 'PUT', body: JSON.stringify({ status: 'verified' }) });
+    showToast('Link verified!', 'success');
+    loadAdminLinks();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteLink(id) {
+  if (!confirm('Remove this parent–student link?')) return;
+  try {
+    await api(`/api/admin/parent-links/${id}`, { method: 'DELETE' });
+    showToast('Link removed', 'info');
+    loadAdminLinks();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 4C. Collection Partners / Authorities CMS
+async function loadAdminAuthorities() {
+  try {
+    const res = await api('/api/admin/authorities');
+    const list = res.authorities || [];
+    const tbody = document.getElementById('admin-authorities-tbody');
+    if (!tbody) return;
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No collection partners yet. Add an organisation or wait for registration approval.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(a => `
+      <tr>
+        <td><strong>${escapeHtml(a.name)}</strong></td>
+        <td><small>${escapeHtml(a.org_type || 'Agency')}</small></td>
+        <td><span class="status-pill accepted">${escapeHtml(a.category_handled || 'non-agri')}</span></td>
+        <td><small>${escapeHtml(a.contact_person || '')}<br>${escapeHtml(a.email || a.phone || '')}</small></td>
+        <td><small>${Array.isArray(a.service_areas) ? a.service_areas.join(', ') : (a.service_areas || 'All')}</small></td>
+        <td><span class="status-pill ${a.status === 'approved' ? 'verified' : 'scheduled'}">${a.status || 'approved'}</span></td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditAuthorityModal('${a.id}')">✏️ Edit</button>
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteAuthority('${a.id}')">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function openAdminAddAuthorityModal() {
+  document.getElementById('admin-authority-modal-title').textContent = 'Add Collection Partner';
+  document.getElementById('admin-auth-id').value = '';
+  document.getElementById('admin-auth-name').value = '';
+  document.getElementById('admin-auth-type').value = 'Municipal Corporation';
+  document.getElementById('admin-auth-cat').value = 'non-agri';
+  document.getElementById('admin-auth-contact').value = '';
+  document.getElementById('admin-auth-phone').value = '';
+  document.getElementById('admin-auth-email').value = '';
+  document.getElementById('admin-auth-status').value = 'approved';
+  document.getElementById('admin-auth-areas').value = '481001';
+  document.getElementById('modal-admin-authority').classList.add('active');
+}
+
+async function openAdminEditAuthorityModal(id) {
+  const res = await api('/api/admin/authorities');
+  const a = (res.authorities || []).find(x => x.id === id);
+  if (!a) return showToast('Partner not found', 'error');
+  document.getElementById('admin-authority-modal-title').textContent = `Edit Partner: ${a.name}`;
+  document.getElementById('admin-auth-id').value = a.id;
+  document.getElementById('admin-auth-name').value = a.name || '';
+  document.getElementById('admin-auth-type').value = a.org_type || '';
+  document.getElementById('admin-auth-cat').value = a.category_handled || 'non-agri';
+  document.getElementById('admin-auth-contact').value = a.contact_person || '';
+  document.getElementById('admin-auth-phone').value = a.phone || '';
+  document.getElementById('admin-auth-email').value = a.email || '';
+  document.getElementById('admin-auth-status').value = a.status || 'approved';
+  document.getElementById('admin-auth-areas').value = Array.isArray(a.service_areas) ? a.service_areas.join(', ') : (a.service_areas || '');
+  document.getElementById('modal-admin-authority').classList.add('active');
+}
+
+function closeAdminAuthorityModal() {
+  document.getElementById('modal-admin-authority').classList.remove('active');
+}
+
+async function handleAdminAuthoritySubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('admin-auth-id').value;
+  const payload = {
+    name: document.getElementById('admin-auth-name').value.trim(),
+    org_type: document.getElementById('admin-auth-type').value.trim(),
+    category_handled: document.getElementById('admin-auth-cat').value,
+    contact_person: document.getElementById('admin-auth-contact').value.trim(),
+    phone: document.getElementById('admin-auth-phone').value.trim(),
+    email: document.getElementById('admin-auth-email').value.trim(),
+    status: document.getElementById('admin-auth-status').value,
+    service_areas: document.getElementById('admin-auth-areas').value.trim()
+  };
+  try {
+    if (id) {
+      await api(`/api/admin/authorities/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Partner updated', 'success');
+    } else {
+      await api('/api/admin/authorities', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Partner added', 'success');
+    }
+    closeAdminAuthorityModal();
+    loadAdminAuthorities();
+    loadAdminOverview();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteAuthority(id) {
+  if (!confirm('Delete this collection partner?')) return;
+  try {
+    await api(`/api/admin/authorities/${id}`, { method: 'DELETE' });
+    showToast('Partner deleted', 'info');
+    loadAdminAuthorities();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 4D. Rewards Store Products & Redemption Orders CMS
+async function loadAdminStore() {
+  try {
+    const [prodRes, ordRes] = await Promise.all([
+      api('/api/admin/products'),
+      api('/api/rewards/admin/redemptions')
+    ]);
+    const products = prodRes.products || [];
+    const redemptions = ordRes.redemptions || [];
+
+    const pBody = document.getElementById('admin-store-products-tbody');
+    if (pBody) {
+      if (products.length === 0) {
+        pBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">No store products added yet.</td></tr>`;
+      } else {
+        pBody.innerHTML = products.map(p => `
+          <tr>
+            <td><strong>${escapeHtml(p.name)}</strong><div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(p.description || '')}</div></td>
+            <td><span class="status-pill accepted">${escapeHtml(p.category)}</span></td>
+            <td><strong>${p.points} pts</strong></td>
+            <td>${p.stock}</td>
+            <td><span class="status-pill ${p.active !== false ? 'verified' : 'submitted'}">${p.active !== false ? 'Active' : 'Hidden'}</span></td>
+            <td>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditProductModal('${p.id}')">✏️ Edit</button>
+                <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteProduct('${p.id}')">🗑️</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    const rBody = document.getElementById('admin-redemptions-tbody');
+    if (rBody) {
+      if (redemptions.length === 0) {
+        rBody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:20px; color:var(--text-muted);">No reward redemption orders placed yet.</td></tr>`;
+      } else {
+        rBody.innerHTML = redemptions.map(r => `
+          <tr>
+            <td><strong>${r.id}</strong></td>
+            <td>${escapeHtml(r.user_name)}<div style="font-size:0.72rem; color:var(--text-muted);">${escapeHtml(r.user_mobile || '')}</div></td>
+            <td>${escapeHtml(r.product_name)}</td>
+            <td><strong>${r.points_spent} pts</strong></td>
+            <td><small>${escapeHtml(r.delivery_address || '')}</small></td>
+            <td>${statusBadgeHtml(r.status)}</td>
+            <td>
+              <select class="form-select" style="padding:4px 8px; font-size:0.78rem;" onchange="adminUpdateRedemptionStatus('${r.id}', this.value)">
+                <option value="Pending" ${r.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Approved" ${r.status === 'Approved' ? 'selected' : ''}>Approved</option>
+                <option value="Dispatched" ${r.status === 'Dispatched' ? 'selected' : ''}>Dispatched</option>
+                <option value="Delivered" ${r.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+              </select>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function openAdminAddProductModal() {
+  document.getElementById('admin-product-modal-title').textContent = 'Add Rewards Store Product';
+  document.getElementById('admin-prod-id').value = '';
+  document.getElementById('admin-prod-name').value = '';
+  document.getElementById('admin-prod-category').value = 'Chocolates & Treats';
+  document.getElementById('admin-prod-icon').value = 'chocolate';
+  document.getElementById('admin-prod-points').value = 25;
+  document.getElementById('admin-prod-stock').value = 50;
+  document.getElementById('admin-prod-desc').value = '';
+  document.getElementById('admin-prod-active').checked = true;
+  document.getElementById('modal-admin-product').classList.add('active');
+}
+
+async function openAdminEditProductModal(id) {
+  const res = await api('/api/admin/products');
+  const p = (res.products || []).find(x => x.id === id);
+  if (!p) return showToast('Product not found', 'error');
+  document.getElementById('admin-product-modal-title').textContent = `Edit Product: ${p.name}`;
+  document.getElementById('admin-prod-id').value = p.id;
+  document.getElementById('admin-prod-name').value = p.name || '';
+  document.getElementById('admin-prod-category').value = p.category || '';
+  document.getElementById('admin-prod-icon').value = p.image_icon || 'box';
+  document.getElementById('admin-prod-points').value = p.points || 10;
+  document.getElementById('admin-prod-stock').value = p.stock || 0;
+  document.getElementById('admin-prod-desc').value = p.description || '';
+  document.getElementById('admin-prod-active').checked = p.active !== false;
+  document.getElementById('modal-admin-product').classList.add('active');
+}
+
+function closeAdminProductModal() {
+  document.getElementById('modal-admin-product').classList.remove('active');
+}
+
+async function handleAdminProductSubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('admin-prod-id').value;
+  const payload = {
+    name: document.getElementById('admin-prod-name').value.trim(),
+    category: document.getElementById('admin-prod-category').value.trim(),
+    image_icon: document.getElementById('admin-prod-icon').value,
+    points: document.getElementById('admin-prod-points').value,
+    stock: document.getElementById('admin-prod-stock').value,
+    description: document.getElementById('admin-prod-desc').value.trim(),
+    active: document.getElementById('admin-prod-active').checked
+  };
+  try {
+    if (id) {
+      await api(`/api/admin/products/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Store product updated!', 'success');
+    } else {
+      await api('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Store product added!', 'success');
+    }
+    closeAdminProductModal();
+    loadAdminStore();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteProduct(id) {
+  if (!confirm('Remove this product from the Rewards Store?')) return;
+  try {
+    await api(`/api/admin/products/${id}`, { method: 'DELETE' });
+    showToast('Product removed', 'info');
+    loadAdminStore();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminUpdateRedemptionStatus(orderId, status) {
+  try {
+    await api(`/api/rewards/admin/redemptions/${orderId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, tracking_note: `Order status updated to ${status} by administration.` })
+    });
+    showToast(`Order ${orderId} updated to ${status}`, 'success');
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -2116,14 +2604,17 @@ async function loadAdminActivities() {
 
     tbody.innerHTML = acts.map(a => `
       <tr>
-        <td><strong>${a.student_name}</strong></td>
-        <td><small>${a.school_name || 'PM SHRI KV Balaghat'}</small></td>
-        <td><span class="status-pill accepted">${a.task_category}</span></td>
-        <td><strong>${a.title}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${a.description || ''}</div></td>
+        <td><strong>${escapeHtml(a.student_name)}</strong></td>
+        <td><small>${escapeHtml(a.school_name || 'PM SHRI KV Balaghat')}</small></td>
+        <td><span class="status-pill accepted">${escapeHtml(a.task_category)}</span></td>
+        <td><strong>${escapeHtml(a.title)}</strong><div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(a.description || '')}</div></td>
         <td><small>${a.completion_date || ''}</small></td>
-        <td><span class="status-pill verified">${a.status || 'verified'}</span></td>
+        <td><span class="status-pill verified">${a.status || 'Verified'}</span></td>
         <td>
-          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteActivity('${a.id}')">🗑️ Delete</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditActivityModal('${a.id}')">✏️ Edit</button>
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteActivity('${a.id}')">🗑️</button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -2133,19 +2624,61 @@ async function loadAdminActivities() {
 }
 
 function openAdminAddActivityModal() {
-  const title = prompt('Activity Title (e.g. Campus Sapling Care):');
-  if (!title) return;
-  const student = prompt('Student Name:', 'Student Innovator');
-  const cat = prompt('Task Category (Task 1: Plantation and Watering, Task 2: Dust Control, Task 3: Proper Garbage Disposal, Task 4: Smoke and Burning Prevention):', 'Task 1: Plantation and Watering');
+  document.getElementById('admin-activity-modal-title').textContent = 'Log Environmental Activity';
+  document.getElementById('admin-act-id').value = '';
+  document.getElementById('admin-act-student').value = '';
+  document.getElementById('admin-act-school').value = 'PM SHRI Kendriya Vidyalaya Balaghat';
+  document.getElementById('admin-act-cat').value = 'Task 1: Plantation and Watering';
+  document.getElementById('admin-act-status').value = 'Verified';
+  document.getElementById('admin-act-title').value = '';
+  document.getElementById('admin-act-desc').value = '';
+  document.getElementById('modal-admin-activity').classList.add('active');
+}
 
-  api('/api/admin/activities', {
-    method: 'POST',
-    body: JSON.stringify({ title, student_name: student, task_category: cat, description: 'Verified activity completed under educator supervision.' })
-  }).then(res => {
-    showToast('Activity logged successfully', 'success');
+async function openAdminEditActivityModal(id) {
+  const res = await api('/api/admin/activities');
+  const a = (res.activities || []).find(x => x.id === id);
+  if (!a) return showToast('Activity not found', 'error');
+  document.getElementById('admin-activity-modal-title').textContent = `Edit Activity: ${a.title}`;
+  document.getElementById('admin-act-id').value = a.id;
+  document.getElementById('admin-act-student').value = a.student_name || '';
+  document.getElementById('admin-act-school').value = a.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat';
+  document.getElementById('admin-act-cat').value = a.task_category || 'Task 1: Plantation and Watering';
+  document.getElementById('admin-act-status').value = a.status || 'Verified';
+  document.getElementById('admin-act-title').value = a.title || '';
+  document.getElementById('admin-act-desc').value = a.description || '';
+  document.getElementById('modal-admin-activity').classList.add('active');
+}
+
+function closeAdminActivityModal() {
+  document.getElementById('modal-admin-activity').classList.remove('active');
+}
+
+async function handleAdminActivitySubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('admin-act-id').value;
+  const payload = {
+    student_name: document.getElementById('admin-act-student').value.trim(),
+    school_name: document.getElementById('admin-act-school').value.trim(),
+    task_category: document.getElementById('admin-act-cat').value,
+    status: document.getElementById('admin-act-status').value,
+    title: document.getElementById('admin-act-title').value.trim(),
+    description: document.getElementById('admin-act-desc').value.trim()
+  };
+  try {
+    if (id) {
+      await api(`/api/admin/activities/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Activity updated successfully', 'success');
+    } else {
+      await api('/api/admin/activities', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Activity logged successfully', 'success');
+    }
+    closeAdminActivityModal();
     loadAdminActivities();
     loadAdminOverview();
-  }).catch(err => showToast(err.message, 'error'));
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
 
 async function adminDeleteActivity(actId) {
@@ -2154,6 +2687,7 @@ async function adminDeleteActivity(actId) {
     await api(`/api/admin/activities/${actId}`, { method: 'DELETE' });
     showToast('Activity deleted', 'info');
     loadAdminActivities();
+    loadAdminOverview();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -2236,7 +2770,10 @@ async function loadAdminGallery() {
           </button>
         </td>
         <td>
-          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteGallery('${g.id}')">🗑️</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditGalleryModal('${g.id}')">✏️ Edit</button>
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteGallery('${g.id}')">🗑️</button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -2246,6 +2783,7 @@ async function loadAdminGallery() {
 }
 
 function openAdminAddGalleryModal() {
+  document.getElementById('admin-gallery-modal-title').textContent = 'Add Photograph to Public Gallery';
   document.getElementById('admin-gallery-id').value = '';
   document.getElementById('admin-gallery-title').value = '';
   document.getElementById('admin-gallery-category').value = 'Initiatives';
@@ -2255,12 +2793,27 @@ function openAdminAddGalleryModal() {
   document.getElementById('modal-admin-gallery').classList.add('active');
 }
 
+async function openAdminEditGalleryModal(id) {
+  const res = await api('/api/admin/gallery');
+  const g = (res.gallery || []).find(x => x.id === id);
+  if (!g) return showToast('Gallery item not found', 'error');
+  document.getElementById('admin-gallery-modal-title').textContent = `Edit Photo: ${g.title}`;
+  document.getElementById('admin-gallery-id').value = g.id;
+  document.getElementById('admin-gallery-title').value = g.title || '';
+  document.getElementById('admin-gallery-category').value = g.category || 'Initiatives';
+  document.getElementById('admin-gallery-url').value = g.image_url || '';
+  document.getElementById('admin-gallery-desc').value = g.description || '';
+  document.getElementById('admin-gallery-published').checked = g.published !== false;
+  document.getElementById('modal-admin-gallery').classList.add('active');
+}
+
 function closeAdminGalleryModal() {
   document.getElementById('modal-admin-gallery').classList.remove('active');
 }
 
 async function handleAdminGallerySubmit(e) {
   e.preventDefault();
+  const id = document.getElementById('admin-gallery-id').value;
   const title = document.getElementById('admin-gallery-title').value.trim();
   const category = document.getElementById('admin-gallery-category').value;
   const image_url = document.getElementById('admin-gallery-url').value.trim();
@@ -2268,11 +2821,10 @@ async function handleAdminGallerySubmit(e) {
   const published = document.getElementById('admin-gallery-published').checked;
 
   try {
-    const res = await api('/api/admin/gallery', {
-      method: 'POST',
-      body: JSON.stringify({ title, category, image_url, description, published })
-    });
-    showToast(res.message || 'Photograph added to gallery', 'success');
+    const res = id
+      ? await api(`/api/admin/gallery/${id}`, { method: 'PUT', body: JSON.stringify({ title, category, image_url, description, published }) })
+      : await api('/api/admin/gallery', { method: 'POST', body: JSON.stringify({ title, category, image_url, description, published }) });
+    showToast(res.message || 'Gallery saved', 'success');
     closeAdminGalleryModal();
     loadAdminGallery();
   } catch (err) {
@@ -2324,7 +2876,10 @@ async function loadAdminMilestones() {
         <td><small style="color:var(--text-muted);">${m.description}</small></td>
         <td><span class="status-pill ${m.published !== false ? 'verified' : 'submitted'}">${m.published !== false ? 'Published' : 'Draft'}</span></td>
         <td>
-          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteMilestone('${m.id}')">🗑️</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditMilestoneModal('${m.id}')">✏️ Edit</button>
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteMilestone('${m.id}')">🗑️</button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -2334,11 +2889,27 @@ async function loadAdminMilestones() {
 }
 
 function openAdminAddMilestoneModal() {
+  document.getElementById('admin-milestone-modal-title').textContent = 'Add Project History Milestone';
+  document.getElementById('admin-milestone-id').value = '';
   document.getElementById('admin-milestone-title').value = '';
   document.getElementById('admin-milestone-date').value = new Date().toISOString().split('T')[0];
   document.getElementById('admin-milestone-desc').value = '';
   document.getElementById('admin-milestone-photo').value = '';
   document.getElementById('admin-milestone-published').checked = true;
+  document.getElementById('modal-admin-milestone').classList.add('active');
+}
+
+async function openAdminEditMilestoneModal(id) {
+  const res = await api('/api/admin/milestones');
+  const m = (res.milestones || []).find(x => x.id === id);
+  if (!m) return showToast('Milestone not found', 'error');
+  document.getElementById('admin-milestone-modal-title').textContent = `Edit Milestone: ${m.title}`;
+  document.getElementById('admin-milestone-id').value = m.id;
+  document.getElementById('admin-milestone-title').value = m.title || '';
+  document.getElementById('admin-milestone-date').value = m.date || '';
+  document.getElementById('admin-milestone-desc').value = m.description || '';
+  document.getElementById('admin-milestone-photo').value = m.photo_url || '';
+  document.getElementById('admin-milestone-published').checked = m.published !== false;
   document.getElementById('modal-admin-milestone').classList.add('active');
 }
 
@@ -2348,6 +2919,7 @@ function closeAdminMilestoneModal() {
 
 async function handleAdminMilestoneSubmit(e) {
   e.preventDefault();
+  const id = document.getElementById('admin-milestone-id').value;
   const title = document.getElementById('admin-milestone-title').value.trim();
   const date = document.getElementById('admin-milestone-date').value;
   const description = document.getElementById('admin-milestone-desc').value.trim();
@@ -2355,11 +2927,13 @@ async function handleAdminMilestoneSubmit(e) {
   const published = document.getElementById('admin-milestone-published').checked;
 
   try {
-    await api('/api/admin/milestones', {
-      method: 'POST',
-      body: JSON.stringify({ title, date, description, photo_url, published })
-    });
-    showToast('Milestone added', 'success');
+    if (id) {
+      await api(`/api/admin/milestones/${id}`, { method: 'PUT', body: JSON.stringify({ title, date, description, photo_url, published }) });
+      showToast('Milestone updated', 'success');
+    } else {
+      await api('/api/admin/milestones', { method: 'POST', body: JSON.stringify({ title, date, description, photo_url, published }) });
+      showToast('Milestone added', 'success');
+    }
     closeAdminMilestoneModal();
     loadAdminMilestones();
   } catch (err) {
@@ -2399,7 +2973,10 @@ async function loadAdminAchievements() {
         <td><small>${a.category || 'General'}</small></td>
         <td><span class="status-pill ${a.published !== false ? 'verified' : 'submitted'}">${a.published !== false ? 'Published' : 'Draft'}</span></td>
         <td>
-          <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteAchievement('${a.id}')">🗑️</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditAchievementModal('${a.id}')">✏️ Edit</button>
+            <button class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteAchievement('${a.id}')">🗑️</button>
+          </div>
         </td>
       </tr>
     `).join('');
@@ -2409,12 +2986,31 @@ async function loadAdminAchievements() {
 }
 
 function openAdminAddAchievementModal() {
+  document.getElementById('admin-achievement-modal-title').textContent = 'Add Achievement or Certification';
+  document.getElementById('admin-achievement-id').value = '';
   document.getElementById('admin-achievement-title').value = '';
   document.getElementById('admin-achievement-issuer').value = '';
   document.getElementById('admin-achievement-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('admin-achievement-category').value = 'Environmental Innovation';
   document.getElementById('admin-achievement-desc').value = '';
   document.getElementById('admin-achievement-url').value = '';
   document.getElementById('admin-achievement-published').checked = true;
+  document.getElementById('modal-admin-achievement').classList.add('active');
+}
+
+async function openAdminEditAchievementModal(id) {
+  const res = await api('/api/admin/achievements');
+  const a = (res.achievements || []).find(x => x.id === id);
+  if (!a) return showToast('Achievement not found', 'error');
+  document.getElementById('admin-achievement-modal-title').textContent = `Edit Achievement: ${a.title}`;
+  document.getElementById('admin-achievement-id').value = a.id;
+  document.getElementById('admin-achievement-title').value = a.title || '';
+  document.getElementById('admin-achievement-issuer').value = a.issuing_org || '';
+  document.getElementById('admin-achievement-date').value = a.date || '';
+  document.getElementById('admin-achievement-category').value = a.category || 'Environmental Innovation';
+  document.getElementById('admin-achievement-desc').value = a.description || '';
+  document.getElementById('admin-achievement-url').value = a.certificate_url || '';
+  document.getElementById('admin-achievement-published').checked = a.published !== false;
   document.getElementById('modal-admin-achievement').classList.add('active');
 }
 
@@ -2424,6 +3020,7 @@ function closeAdminAchievementModal() {
 
 async function handleAdminAchievementSubmit(e) {
   e.preventDefault();
+  const id = document.getElementById('admin-achievement-id').value;
   const title = document.getElementById('admin-achievement-title').value.trim();
   const issuing_org = document.getElementById('admin-achievement-issuer').value.trim();
   const date = document.getElementById('admin-achievement-date').value;
@@ -2433,11 +3030,13 @@ async function handleAdminAchievementSubmit(e) {
   const published = document.getElementById('admin-achievement-published').checked;
 
   try {
-    await api('/api/admin/achievements', {
-      method: 'POST',
-      body: JSON.stringify({ title, issuing_org, date, description, certificate_url, category, published })
-    });
-    showToast('Achievement recorded', 'success');
+    if (id) {
+      await api(`/api/admin/achievements/${id}`, { method: 'PUT', body: JSON.stringify({ title, issuing_org, date, description, certificate_url, category, published }) });
+      showToast('Achievement updated', 'success');
+    } else {
+      await api('/api/admin/achievements', { method: 'POST', body: JSON.stringify({ title, issuing_org, date, description, certificate_url, category, published }) });
+      showToast('Achievement recorded', 'success');
+    }
     closeAdminAchievementModal();
     loadAdminAchievements();
   } catch (err) {
@@ -2456,78 +3055,280 @@ async function adminDeleteAchievement(id) {
   }
 }
 
-// 10. Website Content Management (CMS)
+// 10. Website Content Management (CMS + FAQs)
+let ADMIN_FAQS_CACHE = [];
+
 async function loadAdminSiteContent() {
   try {
     const res = await api('/api/admin/site-content');
     const c = res.content || {};
 
-    const elHeroTitle = document.getElementById('cms-hero-title');
-    if (elHeroTitle) elHeroTitle.value = c.project_name ? `${c.project_name} — ${c.tagline}` : 'Project Prithvi';
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setVal('cms-project-name', c.project_name || 'PROJECT PRITHVI');
+    setVal('cms-institution', c.institution || 'PM SHRI Kendriya Vidyalaya Balaghat');
+    setVal('cms-tagline', c.tagline || 'Innovating for a Greener Tomorrow.');
+    setVal('cms-supporting-statement', c.supporting_statement || 'Driven by ideas. Built through innovation. Inspired by our planet.');
+    setVal('cms-hero-title', c.hero_title || 'Unified Pollution Control & Smart Waste Management');
+    setVal('cms-hero-subtitle', c.hero_subtitle || c.supporting_statement || '');
+    setVal('cms-about-us', c.about_us || '');
+    setVal('cms-mission', c.mission || '');
+    setVal('cms-vision', c.vision || '');
+    setVal('cms-contact-email', c.contact_email || '');
+    setVal('cms-contact-phone', c.contact_phone || '');
+    setVal('cms-contact-address', c.contact_address || '');
+    setVal('cms-footer-text', c.footer_text || '© 2026 Project Prithvi. All Rights Reserved. Co-founded by Kshitij Pawar & Yash Arjunwar.');
 
-    const elHeroSub = document.getElementById('cms-hero-subtitle');
-    if (elHeroSub) elHeroSub.value = c.supporting_statement || '';
-
-    const elAbout = document.getElementById('cms-about-us');
-    if (elAbout) elAbout.value = c.about_us || '';
-
-    const elMission = document.getElementById('cms-mission');
-    if (elMission) elMission.value = c.mission || '';
-
-    const elVision = document.getElementById('cms-vision');
-    if (elVision) elVision.value = c.vision || '';
-
-    const elEmail = document.getElementById('cms-contact-email');
-    if (elEmail) elEmail.value = c.contact_email || '';
-
-    const elPhone = document.getElementById('cms-contact-phone');
-    if (elPhone) elPhone.value = c.contact_phone || '';
-
-    const elAddress = document.getElementById('cms-contact-address');
-    if (elAddress) elAddress.value = c.contact_address || '';
+    ADMIN_FAQS_CACHE = Array.isArray(c.faqs) ? c.faqs : [];
+    renderAdminFaqsList();
   } catch (err) {
     console.error('loadAdminSiteContent error:', err);
   }
 }
 
-async function handleAdminSiteContentSave(e) {
+function renderAdminFaqsList() {
+  const el = document.getElementById('admin-faqs-list');
+  if (!el) return;
+  if (ADMIN_FAQS_CACHE.length === 0) {
+    el.innerHTML = `<div style="padding:16px; color:var(--text-muted); background:var(--bg-surface-elevated); border-radius:var(--radius-sm); text-align:center;">No public FAQs configured yet. Click "➕ Add FAQ" above.</div>`;
+    return;
+  }
+  el.innerHTML = ADMIN_FAQS_CACHE.map((f, idx) => `
+    <div style="padding:12px; background:var(--bg-surface-elevated); border-radius:var(--radius-sm); margin-bottom:10px; display:flex; justify-content:space-between; gap:12px; align-items:flex-start;">
+      <div>
+        <strong>Q: ${escapeHtml(f.q)}</strong>
+        <div style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">${escapeHtml(f.a)}</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditFaqModal(${idx})">✏️ Edit</button>
+        <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteFaq(${idx})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAdminAddFaqModal() {
+  document.getElementById('admin-faq-modal-title').textContent = 'Add Public FAQ';
+  document.getElementById('admin-faq-index').value = '';
+  document.getElementById('admin-faq-q').value = '';
+  document.getElementById('admin-faq-a').value = '';
+  document.getElementById('modal-admin-faq').classList.add('active');
+}
+
+function openAdminEditFaqModal(idx) {
+  const f = ADMIN_FAQS_CACHE[idx];
+  if (!f) return;
+  document.getElementById('admin-faq-modal-title').textContent = 'Edit Public FAQ';
+  document.getElementById('admin-faq-index').value = String(idx);
+  document.getElementById('admin-faq-q').value = f.q || '';
+  document.getElementById('admin-faq-a').value = f.a || '';
+  document.getElementById('modal-admin-faq').classList.add('active');
+}
+
+function closeAdminFaqModal() {
+  document.getElementById('modal-admin-faq').classList.remove('active');
+}
+
+async function handleAdminFaqSubmit(e) {
   e.preventDefault();
-  const about_us = document.getElementById('cms-about-us').value.trim();
-  const mission = document.getElementById('cms-mission').value.trim();
-  const vision = document.getElementById('cms-vision').value.trim();
-  const contact_email = document.getElementById('cms-contact-email').value.trim();
-  const contact_phone = document.getElementById('cms-contact-phone').value.trim();
-  const contact_address = document.getElementById('cms-contact-address').value.trim();
+  const idxStr = document.getElementById('admin-faq-index').value;
+  const q = document.getElementById('admin-faq-q').value.trim();
+  const a = document.getElementById('admin-faq-a').value.trim();
+  const next = [...ADMIN_FAQS_CACHE];
+  if (idxStr !== '') next[parseInt(idxStr, 10)] = { q, a };
+  else next.push({ q, a });
 
   try {
-    const res = await api('/api/admin/site-content', {
-      method: 'PUT',
-      body: JSON.stringify({ about_us, mission, vision, contact_email, contact_phone, contact_address })
-    });
-    showToast(res.message || 'Website content saved successfully', 'success');
+    await api('/api/admin/site-content', { method: 'PUT', body: JSON.stringify({ faqs: next }) });
+    ADMIN_FAQS_CACHE = next;
+    renderAdminFaqsList();
+    closeAdminFaqModal();
+    showToast('FAQ saved successfully', 'success');
   } catch (err) {
     showToast(err.message, 'error');
   }
 }
 
-// 11. Settings & Audit
+async function adminDeleteFaq(idx) {
+  if (!confirm('Remove this FAQ?')) return;
+  const next = ADMIN_FAQS_CACHE.filter((_, i) => i !== idx);
+  try {
+    await api('/api/admin/site-content', { method: 'PUT', body: JSON.stringify({ faqs: next }) });
+    ADMIN_FAQS_CACHE = next;
+    renderAdminFaqsList();
+    showToast('FAQ deleted', 'info');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function handleAdminSiteContentSave(e) {
+  e.preventDefault();
+  const payload = {
+    project_name: document.getElementById('cms-project-name').value.trim(),
+    institution: document.getElementById('cms-institution').value.trim(),
+    tagline: document.getElementById('cms-tagline').value.trim(),
+    supporting_statement: document.getElementById('cms-supporting-statement').value.trim(),
+    hero_title: document.getElementById('cms-hero-title').value.trim(),
+    hero_subtitle: document.getElementById('cms-hero-subtitle').value.trim(),
+    about_us: document.getElementById('cms-about-us').value.trim(),
+    mission: document.getElementById('cms-mission').value.trim(),
+    vision: document.getElementById('cms-vision').value.trim(),
+    contact_email: document.getElementById('cms-contact-email').value.trim(),
+    contact_phone: document.getElementById('cms-contact-phone').value.trim(),
+    contact_address: document.getElementById('cms-contact-address').value.trim(),
+    footer_text: document.getElementById('cms-footer-text').value.trim()
+  };
+
+  try {
+    const res = await api('/api/admin/site-content', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+    showToast(res.message || 'All website content saved successfully!', 'success');
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+// 11. Settings, Waste Categories & School Teams Manager
 async function loadAdminSettings() {
   try {
-    const res = await api('/api/admin/settings');
-    const settings = res.settings || {};
+    const [setRes, teamRes] = await Promise.all([
+      api('/api/admin/settings'),
+      api('/api/admin/teams')
+    ]);
+    const settings = setRes.settings || {};
     const rates = settings.reward_rates || {};
     const xp = settings.xp_rates || {};
+    const categories = setRes.categories || [];
+    const teams = teamRes.teams || [];
 
-    const elNonAgri = document.getElementById('setting-rate-non-agri');
-    if (elNonAgri) elNonAgri.value = rates['cat-non-agri'] || 10;
-    const elAgri = document.getElementById('setting-rate-agri');
-    if (elAgri) elAgri.value = rates['cat-agri'] || 8;
-    const elEwaste = document.getElementById('setting-rate-ewaste');
-    if (elEwaste) elEwaste.value = rates['cat-ewaste'] || 50;
-    const elReg = document.getElementById('setting-xp-reg');
-    if (elReg) elReg.value = xp.registration || 20;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('setting-rate-non-agri', rates['cat-non-agri'] || 10);
+    setVal('setting-rate-agri', rates['cat-agri'] || 8);
+    setVal('setting-rate-ewaste', rates['cat-ewaste'] || 50);
+    setVal('setting-rate-other', rates['cat-other'] || 6);
+    setVal('setting-xp-reg', xp.registration !== undefined ? xp.registration : 20);
+
+    // Categories table
+    const catBody = document.getElementById('admin-categories-tbody');
+    if (catBody) {
+      catBody.innerHTML = categories.map(c => `
+        <tr>
+          <td><strong>${escapeHtml(c.name)}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${c.id}</div></td>
+          <td style="max-width:260px;"><small>${escapeHtml(c.description || '')}</small></td>
+          <td><small>${escapeHtml(c.target_authority || '')}</small></td>
+          <td><strong>${rates[c.id] || c.points_per_kg || 10} pts</strong></td>
+          <td><span class="status-pill ${c.active !== false ? 'verified' : 'submitted'}">${c.active !== false ? 'Active' : 'Inactive'}</span></td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="openAdminEditCategoryModal('${c.id}')">✏️ Edit</button>
+              <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="adminDeleteCategory('${c.id}')">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Teams table
+    const teamBody = document.getElementById('admin-teams-tbody');
+    if (teamBody) {
+      teamBody.innerHTML = teams.map(t => `
+        <tr>
+          <td><strong>Team ${t.team_key}</strong></td>
+          <td><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${t.theme_color || '#10b981'}; margin-right:6px;"></span><strong>${escapeHtml(t.name)}</strong></td>
+          <td>${escapeHtml(t.leader_name || 'To be assigned')}</td>
+          <td>
+            <button type="button" class="btn-secondary" style="padding:3px 8px; font-size:0.75rem;" onclick="adminEditTeam('${t.id}', '${escapeHtml(t.name).replace(/'/g, "\\'")}', '${escapeHtml(t.leader_name || '').replace(/'/g, "\\'")}')">✏️ Edit Team</button>
+          </td>
+        </tr>
+      `).join('');
+    }
   } catch (err) {
     console.error('Failed to load settings', err);
+  }
+}
+
+async function adminEditTeam(teamId, currentName, currentLeader) {
+  const name = prompt('Team Name:', currentName);
+  if (!name) return;
+  const leader_name = prompt('Team Leader Name:', currentLeader);
+  if (leader_name === null) return;
+  try {
+    await api(`/api/admin/teams/${teamId}`, { method: 'PUT', body: JSON.stringify({ name, leader_name }) });
+    showToast('Team updated successfully!', 'success');
+    loadAdminSettings();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function openAdminAddCategoryModal() {
+  document.getElementById('admin-category-modal-title').textContent = 'Add Waste Category';
+  document.getElementById('admin-cat-id').value = '';
+  document.getElementById('admin-cat-name').value = '';
+  document.getElementById('admin-cat-points').value = 10;
+  document.getElementById('admin-cat-authority').value = 'Municipal Special Collection Unit';
+  document.getElementById('admin-cat-desc').value = '';
+  document.getElementById('admin-cat-active').checked = true;
+  document.getElementById('modal-admin-category').classList.add('active');
+}
+
+async function openAdminEditCategoryModal(id) {
+  const res = await api('/api/admin/categories');
+  const c = (res.categories || []).find(x => x.id === id);
+  if (!c) return showToast('Category not found', 'error');
+  document.getElementById('admin-category-modal-title').textContent = `Edit Category: ${c.name}`;
+  document.getElementById('admin-cat-id').value = c.id;
+  document.getElementById('admin-cat-name').value = c.name || '';
+  document.getElementById('admin-cat-points').value = c.points_per_kg || 10;
+  document.getElementById('admin-cat-authority').value = c.target_authority || '';
+  document.getElementById('admin-cat-desc').value = c.description || '';
+  document.getElementById('admin-cat-active').checked = c.active !== false;
+  document.getElementById('modal-admin-category').classList.add('active');
+}
+
+function closeAdminCategoryModal() {
+  document.getElementById('modal-admin-category').classList.remove('active');
+}
+
+async function handleAdminCategorySubmit(e) {
+  e.preventDefault();
+  const id = document.getElementById('admin-cat-id').value;
+  const payload = {
+    name: document.getElementById('admin-cat-name').value.trim(),
+    points_per_kg: parseInt(document.getElementById('admin-cat-points').value, 10),
+    target_authority: document.getElementById('admin-cat-authority').value.trim(),
+    description: document.getElementById('admin-cat-desc').value.trim(),
+    active: document.getElementById('admin-cat-active').checked
+  };
+  try {
+    if (id) {
+      await api(`/api/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      showToast('Waste category updated!', 'success');
+    } else {
+      await api('/api/admin/categories', { method: 'POST', body: JSON.stringify(payload) });
+      showToast('Waste category added!', 'success');
+    }
+    closeAdminCategoryModal();
+    loadAdminSettings();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+async function adminDeleteCategory(id) {
+  if (['cat-non-agri', 'cat-agri', 'cat-ewaste'].includes(id)) {
+    if (!confirm('This is a core waste stream category. Are you sure you want to delete it? (You can instead edit it or uncheck Active.)')) return;
+  } else {
+    if (!confirm('Delete this waste category?')) return;
+  }
+  try {
+    await api(`/api/admin/categories/${id}`, { method: 'DELETE' });
+    showToast('Category deleted', 'info');
+    loadAdminSettings();
+  } catch (err) {
+    showToast(err.message, 'error');
   }
 }
 
@@ -2536,6 +3337,7 @@ async function handleAdminSettingsSave(e) {
   const nonAgri = parseInt(document.getElementById('setting-rate-non-agri').value, 10);
   const agri = parseInt(document.getElementById('setting-rate-agri').value, 10);
   const ewaste = parseInt(document.getElementById('setting-rate-ewaste').value, 10);
+  const other = parseInt(document.getElementById('setting-rate-other').value, 10);
   const regXp = parseInt(document.getElementById('setting-xp-reg').value, 10);
 
   try {
@@ -2545,7 +3347,8 @@ async function handleAdminSettingsSave(e) {
         reward_rates: {
           'cat-non-agri': nonAgri,
           'cat-agri': agri,
-          'cat-ewaste': ewaste
+          'cat-ewaste': ewaste,
+          'cat-other': other
         },
         xp_rates: {
           registration: regXp
@@ -2553,6 +3356,7 @@ async function handleAdminSettingsSave(e) {
       })
     });
     showToast(res.message || 'Conversion settings saved', 'success');
+    loadAdminSettings();
   } catch (err) {
     showToast(err.message, 'error');
   }
@@ -2587,6 +3391,8 @@ async function loadAdminAudit() {
 function openBroadcastModal() {
   const modal = document.getElementById('modal-admin-broadcast');
   if (modal) {
+    const idEl = document.getElementById('admin-broadcast-id');
+    if (idEl) idEl.value = '';
     document.getElementById('admin-broadcast-title').value = 'Official Platform Announcement';
     document.getElementById('admin-broadcast-message').value = '';
     document.getElementById('admin-broadcast-role').value = 'all';
@@ -2595,11 +3401,21 @@ function openBroadcastModal() {
       const msgInput = document.getElementById('admin-broadcast-message');
       if (msgInput) msgInput.focus();
     }, 100);
-  } else {
-    const msg = prompt('Enter official announcement message for all platform stakeholders:');
-    if (!msg || !msg.trim()) return;
-    submitBroadcastAnnouncement('Official Platform Announcement', msg.trim(), 'all');
   }
+}
+
+async function openAdminEditAnnouncementModal(id) {
+  const res = await api('/api/admin/announcements');
+  const a = (res.announcements || []).find(x => x.id === id);
+  if (!a) return showToast('Announcement not found', 'error');
+  const modal = document.getElementById('modal-admin-broadcast');
+  if (!modal) return;
+  const idEl = document.getElementById('admin-broadcast-id');
+  if (idEl) idEl.value = a.id;
+  document.getElementById('admin-broadcast-title').value = a.title || '';
+  document.getElementById('admin-broadcast-message').value = a.message || a.body || '';
+  document.getElementById('admin-broadcast-role').value = a.target_role || 'all';
+  modal.classList.add('active');
 }
 
 function closeAdminBroadcastModal() {
@@ -2609,6 +3425,7 @@ function closeAdminBroadcastModal() {
 
 async function handleAdminBroadcastSubmit(e) {
   if (e) e.preventDefault();
+  const id = (document.getElementById('admin-broadcast-id')?.value || '').trim();
   const title = (document.getElementById('admin-broadcast-title')?.value || 'Official Platform Announcement').trim();
   const message = (document.getElementById('admin-broadcast-message')?.value || '').trim();
   const target_role = document.getElementById('admin-broadcast-role')?.value || 'all';
@@ -2621,10 +3438,10 @@ async function handleAdminBroadcastSubmit(e) {
   const submitBtn = document.getElementById('btn-submit-broadcast');
   if (submitBtn) {
     submitBtn.disabled = true;
-    submitBtn.textContent = 'Delivering...';
+    submitBtn.textContent = 'Saving...';
   }
 
-  await submitBroadcastAnnouncement(title, message, target_role);
+  await submitBroadcastAnnouncement(title, message, target_role, id);
 
   if (submitBtn) {
     submitBtn.disabled = false;
@@ -2632,16 +3449,17 @@ async function handleAdminBroadcastSubmit(e) {
   }
 }
 
-async function submitBroadcastAnnouncement(title, message, target_role = 'all') {
+async function submitBroadcastAnnouncement(title, message, target_role = 'all', id = '') {
   try {
-    const res = await api('/api/admin/broadcast', {
-      method: 'POST',
-      body: JSON.stringify({ title, message, target_role })
-    });
-    showToast(res.message || 'Broadcast announcement delivered successfully!', 'success');
+    const res = id
+      ? await api(`/api/admin/announcements/${id}`, { method: 'PUT', body: JSON.stringify({ title, message, target_role }) })
+      : await api('/api/admin/broadcast', { method: 'POST', body: JSON.stringify({ title, message, target_role }) });
+    showToast(res.message || 'Announcement saved!', 'success');
     closeAdminBroadcastModal();
     if (typeof loadNotifications === 'function') loadNotifications();
-    if (typeof loadAdminDashboardData === 'function') loadAdminDashboardData();
+    if (typeof loadAdminAnnouncements === 'function' && document.getElementById('admin-subtab-announcements')?.style.display !== 'none') {
+      loadAdminAnnouncements();
+    }
   } catch (err) {
     showToast(err.message || 'Failed to deliver announcement', 'error');
   }
@@ -2653,21 +3471,88 @@ async function submitBroadcastAnnouncement(title, message, target_role = 'all') 
 
 async function loadPublicContent() {
   try {
-    // 1. Content
+    // 1. Site Content & FAQs
     const contentRes = await api('/api/public/site-content');
     const c = contentRes.content || {};
-    if (c.about_us) {
-      const elAbout = document.getElementById('pub-about-text');
-      if (elAbout) elAbout.textContent = c.about_us;
+    const setText = (id, val) => { const el = document.getElementById(id); if (el && val) el.textContent = val; };
+    setText('pub-about-text', c.about_us);
+    setText('pub-mission-text', c.mission);
+    setText('pub-vision-text', c.vision);
+    setText('pub-hero-title', c.hero_title);
+    setText('pub-hero-subtitle', c.hero_subtitle);
+    setText('pub-site-institution', c.institution ? `🏛️ ${c.institution}` : '');
+    setText('pub-site-name', c.project_name);
+    setText('pub-site-tagline', c.tagline ? `"${c.tagline}"` : '');
+    setText('pub-site-statement', c.supporting_statement);
+    setText('pub-footer-title', c.project_name);
+    setText('pub-footer-institution', (c.institution && c.tagline) ? `${c.institution} • ${c.tagline}` : '');
+    setText('pub-footer-text', c.footer_text);
+    const contactEl = document.getElementById('pub-contact-info');
+    if (contactEl && (c.contact_email || c.contact_phone || c.contact_address)) {
+      contactEl.textContent = [c.contact_email, c.contact_phone, c.contact_address].filter(Boolean).join(' • ');
     }
-    if (c.mission) {
-      const elMission = document.getElementById('pub-mission-text');
-      if (elMission) elMission.textContent = c.mission;
+
+    // Dynamic FAQs
+    const faqSection = document.getElementById('section-faqs');
+    const faqContainer = document.getElementById('pub-faqs-container');
+    if (faqSection && faqContainer) {
+      const faqs = Array.isArray(c.faqs) ? c.faqs : [];
+      if (faqs.length === 0) {
+        faqSection.style.display = 'none';
+      } else {
+        faqSection.style.display = 'block';
+        faqContainer.innerHTML = faqs.map(f => `
+          <div class="prithvi-card">
+            <h4 style="font-weight:700; margin-bottom:6px;">❓ ${escapeHtml(f.q)}</h4>
+            <p style="font-size:0.9rem; color:var(--text-muted); margin:0;">${escapeHtml(f.a)}</p>
+          </div>
+        `).join('');
+      }
     }
-    if (c.vision) {
-      const elVision = document.getElementById('pub-vision-text');
-      if (elVision) elVision.textContent = c.vision;
-    }
+
+    // 1B. Dynamic Waste Categories on Landing
+    try {
+      const catRes = await api('/api/public/categories');
+      const cats = catRes.categories || [];
+      const catGrid = document.getElementById('pub-categories-grid');
+      if (catGrid && cats.length > 0) {
+        catGrid.innerHTML = cats.map(cat => `
+          <div class="category-select-card" style="cursor:default;">
+            <div class="cat-badge">${cat.points_per_kg || 10} Pts / kg</div>
+            <div class="cat-icon-lg">${getCategoryIcon(cat.id)}</div>
+            <div class="cat-title">${escapeHtml(cat.name)}</div>
+            <div class="cat-desc">${escapeHtml(cat.description || '')} &bull; Routed to ${escapeHtml(cat.target_authority || 'Authorised Partner')}.</div>
+          </div>
+        `).join('');
+      }
+    } catch (e) { /* keep static fallback if categories unavailable */ }
+
+    // 1C. Dynamic Founders Portfolio
+    try {
+      const fRes = await api('/api/public/founders');
+      const founders = fRes.founders || [];
+      const fGrid = document.getElementById('pub-founders-grid');
+      if (fGrid && founders.length > 0) {
+        fGrid.innerHTML = founders.map((f, idx) => `
+          <div class="founder-card">
+            <div class="founder-img-wrapper">
+              <img src="${f.photo_url || (idx === 0 ? '/assets/kshitij-pawar.jpg' : '/assets/yash-arjunwar.jpg')}" alt="${escapeHtml(f.name)}" class="founder-img" />
+              <div class="founder-badge-overlay">
+                <span>${idx === 0 ? '🌱' : '💻'} ${escapeHtml(f.designation || 'Founder')}</span>
+              </div>
+            </div>
+            <div class="founder-body">
+              <h4 class="founder-name">${escapeHtml(f.name)}</h4>
+              <div class="founder-role-title">${idx === 0 ? '💡' : '⚡'} ${escapeHtml(f.role || '')}</div>
+              <p class="founder-bio">"${escapeHtml(f.biography || '')}"</p>
+              <div class="founder-footer">
+                <span>🏫 ${escapeHtml(f.institution || c.institution || 'PM SHRI Kendriya Vidyalaya Balaghat')}</span>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    } catch (e) { /* keep fallback */ }
 
     // 2. Stats
     const statsRes = await api('/api/public/stats');
@@ -2979,20 +3864,20 @@ async function markAllNotifsRead() {
 async function loadStudentDashboard() {
   try {
     const res = await api('/api/student/dashboard');
-    const { student, team, task, month_standings, activities, badges } = res;
+    const { student, team, task, month_standings, activities, badges, announcements } = res;
     
     // Fill student info
     if (student) {
       const nameEl = document.getElementById('stu-name');
       if (nameEl) nameEl.textContent = student.full_name;
       const schoolEl = document.getElementById('stu-school');
-      if (schoolEl) schoolEl.textContent = student.school_name || 'Kendriya Vidyalaya No. 1, Simrol';
+      if (schoolEl) schoolEl.textContent = student.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat';
       const classEl = document.getElementById('stu-class');
       if (classEl) classEl.textContent = `${student.class_name || student.class_grade || 'Class 10'}${student.section || 'A'}`;
       const rollEl = document.getElementById('stu-roll');
-      if (rollEl) rollEl.textContent = student.roll_number || student.roll_no || '102';
+      if (rollEl) rollEl.textContent = student.roll_number || student.roll_no || '—';
       const xpEl = document.getElementById('stu-xp');
-      if (xpEl) xpEl.textContent = student.xp || 0;
+      if (xpEl) xpEl.textContent = student.xp !== undefined ? student.xp : (student.personal_xp || 0);
     }
 
     // Fill team info
@@ -3000,7 +3885,7 @@ async function loadStudentDashboard() {
       const teamNameEl = document.getElementById('stu-team-name');
       if (teamNameEl) teamNameEl.textContent = `${team.name.toUpperCase()}`;
       const leaderEl = document.getElementById('stu-team-leader');
-      if (leaderEl) leaderEl.textContent = `Leader: ${team.leader || 'Assigned Student'}`;
+      if (leaderEl) leaderEl.textContent = `Leader: ${team.leader || 'To be assigned'}`;
       const rankEl = document.getElementById('stu-team-rank');
       if (rankEl) rankEl.textContent = `#${team.rank || 1}`;
       const scoreEl = document.getElementById('stu-team-score');
@@ -3010,34 +3895,51 @@ async function loadStudentDashboard() {
     // Fill current task
     if (task) {
       const taskEl = document.getElementById('stu-current-task');
-      if (taskEl) taskEl.textContent = `Week ${task.week}: ${task.task_category} (${task.task_name})`;
+      if (taskEl) taskEl.textContent = `Week ${task.week}: ${task.task_category}`;
       const catInput = document.getElementById('act-task-category');
       if (catInput) catInput.value = task.task_name || task.task_category;
     }
 
     // Verified count
-    const verifiedCount = (activities || []).filter(a => a.status === 'Verified').length;
+    const verifiedCount = (activities || []).filter(a => a.status === 'Verified' || a.status === 'verified_by_teacher').length;
     const verifiedActsEl = document.getElementById('stu-verified-acts');
     if (verifiedActsEl) verifiedActsEl.textContent = verifiedCount;
 
-    // Badges
+    // Badges (handle string or object entries cleanly)
     const badgeContainer = document.getElementById('stu-badges-container');
     if (badgeContainer) {
-      const allBadges = badges && badges.length ? badges : [
-        { icon: '🌱', name: 'Eco Cadet', desc: 'Enrolled in Vidyalaya challenge' },
-        { icon: '🛡️', name: 'Green Warrior', desc: 'Completed verified missions' },
-        { icon: '📸', name: 'Visual Verifier', desc: 'Submitted verified before/after proof' },
-        { icon: '💧', name: 'Water Steward', desc: 'Maintained garden conservation' }
-      ];
-      badgeContainer.innerHTML = allBadges.map(b => `
-        <div class="badge-achievement-pill" title="${b.desc}">
-          <span style="font-size:1.3rem;">${b.icon}</span>
+      const rawBadges = (badges && badges.length) ? badges : ((student && student.badges && student.badges.length) ? student.badges : ['New Earth Cadet']);
+      const normalized = rawBadges.map(b => typeof b === 'string' ? { icon: '🌱', name: b, desc: 'Vidyalaya Environmental Program' } : b);
+      badgeContainer.innerHTML = normalized.map(b => `
+        <div class="badge-achievement-pill" title="${escapeHtml(b.desc || '')}">
+          <span style="font-size:1.3rem;">${b.icon || '🌱'}</span>
           <div>
-            <div style="font-weight:700; font-size:0.82rem; color:var(--text-main);">${b.name}</div>
-            <div style="font-size:0.68rem; color:var(--text-muted);">${b.desc}</div>
+            <div style="font-weight:700; font-size:0.82rem; color:var(--text-main);">${escapeHtml(b.name)}</div>
+            <div style="font-size:0.68rem; color:var(--text-muted);">${escapeHtml(b.desc || '')}</div>
           </div>
         </div>
       `).join('');
+    }
+
+    // Student Announcements (live from DB, zero hardcoded dummy items)
+    const stuAnnEl = document.getElementById('stu-announcements-list');
+    if (stuAnnEl) {
+      if (!announcements || announcements.length === 0) {
+        stuAnnEl.innerHTML = `<div style="font-size:0.86rem; color:var(--text-muted); padding:14px; text-align:center; background:var(--bg-surface-elevated); border-radius:var(--radius-sm);">No official announcements right now.</div>`;
+      } else {
+        stuAnnEl.innerHTML = announcements.map(n => `
+          <div style="padding:12px; background:var(--bg-surface-elevated); border-left:4px solid var(--primary-500); border-radius:var(--radius-sm); margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(n.title)}</div>
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(n.message || n.body || '')}</div>
+              <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">${n.created_at ? new Date(n.created_at).toLocaleDateString() : (n.date || 'Recent')}</div>
+            </div>
+            ${STATE.user && STATE.user.role === 'admin' && n.id ? `
+              <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.75rem; padding:4px 8px;" onclick="adminDeleteAnnouncement('${n.id}', '${escapeHtml(n.title || '').replace(/'/g, "\\'")}')">🗑️ Delete</button>
+            ` : ''}
+          </div>
+        `).join('');
+      }
     }
 
     // Activities Table
@@ -3147,8 +4049,14 @@ async function loadParentDashboard() {
     const res = await api('/api/parent/dashboard');
     const { parent, children, announcements } = res;
 
+    const parBanner = document.getElementById('par-pending-banner');
+    if (parBanner) {
+      const isPending = parent && (parent.approval_status === 'pending_approval' || parent.status === 'pending_approval');
+      parBanner.style.display = isPending ? 'flex' : 'none';
+    }
+
     const nameEl = document.getElementById('par-name');
-    if (nameEl && parent) nameEl.textContent = parent.full_name;
+    if (nameEl && parent) nameEl.textContent = parent.full_name || parent.name || 'Parent';
 
     const container = document.getElementById('par-children-container');
     if (container) {
@@ -3158,13 +4066,23 @@ async function loadParentDashboard() {
             <div style="font-size:2.5rem; margin-bottom:12px;">👨‍👩‍👧</div>
             <h3 style="font-size:1.1rem; font-weight:700;">No Children Linked Yet</h3>
             <p style="color:var(--text-muted); font-size:0.85rem; max-width:480px; margin:8px auto 16px;">
-              Your parent account requires institutional linking to your student cadet. School administrators verify family details to protect student privacy.
+              Your parent account requires administrator verification and student linking. Once approved by Project Prithvi Administration, your child's progress will appear here.
             </p>
-            <span class="status-pill scheduled">Verification Pending with Vidyalaya Administration</span>
+            <span class="status-pill scheduled">Verification Pending with Administration</span>
           </div>
         `;
       } else {
-        container.innerHTML = children.map(c => `
+        container.innerHTML = children.map(c => !c.verified ? `
+          <div class="prithvi-card" style="margin-bottom:24px; border-color:#f59e0b;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+              <div>
+                <h3 style="font-size:1.15rem; font-weight:800; margin:0;">Child: ${escapeHtml(c.full_name || c.name || 'Pending Student')}</h3>
+                <div style="color:var(--text-muted); font-size:0.84rem; margin-top:4px;">${escapeHtml(c.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat')} &bull; Relationship: ${escapeHtml(c.relationship || 'Parent')}</div>
+              </div>
+              <span class="status-pill scheduled">⏳ Pending Admin Approval &amp; Linking</span>
+            </div>
+          </div>
+        ` : `
           <div class="child-family-card prithvi-card" style="margin-bottom:24px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
               <div style="display:flex; align-items:center; gap:14px;">
@@ -3172,22 +4090,22 @@ async function loadParentDashboard() {
                   ${c.full_name ? c.full_name[0] : 'S'}
                 </div>
                 <div>
-                  <h3 style="font-size:1.2rem; font-weight:800; margin:0;">${c.full_name}</h3>
+                  <h3 style="font-size:1.2rem; font-weight:800; margin:0;">${escapeHtml(c.full_name)}</h3>
                   <div style="color:var(--text-muted); font-size:0.82rem;">
-                    ${c.school_name || 'KV No. 1 Simrol'} &bull; ${c.class_name || c.class_grade || 'Class 10'}${c.section || 'A'} &bull; Roll: ${c.roll_number || c.roll_no || '102'}
+                    ${escapeHtml(c.school_name || 'PM SHRI KV Balaghat')} &bull; ${escapeHtml(c.class_name || c.class_grade || 'Class 10')}${escapeHtml(c.section || 'A')} &bull; Roll: ${escapeHtml(c.roll_number || c.roll_no || '—')}
                   </div>
                 </div>
               </div>
               <div style="display:flex; gap:10px; align-items:center;">
-                <span class="status-pill verified">Relationship: ${c.relationship || 'Child'}</span>
-                <span class="status-pill accepted">Team: ${c.team ? c.team.name : 'Green Guardians'}</span>
+                <span class="status-pill verified">Relationship: ${escapeHtml(c.relationship || 'Child')}</span>
+                <span class="status-pill accepted">Team: ${escapeHtml(c.team ? c.team.name : 'Green Guardians')}</span>
               </div>
             </div>
 
             <div class="stats-grid-4" style="margin-bottom:16px;">
               <div class="metric-card" style="padding:12px;">
                 <div class="metric-label" style="font-size:0.75rem;">Assigned Team</div>
-                <div style="font-weight:700; font-size:0.95rem;">${c.team ? c.team.name : 'Team A'}</div>
+                <div style="font-weight:700; font-size:0.95rem;">${escapeHtml(c.team ? c.team.name : 'Team A')}</div>
               </div>
               <div class="metric-card" style="padding:12px;">
                 <div class="metric-label" style="font-size:0.75rem;">Total Experience</div>
@@ -3195,11 +4113,11 @@ async function loadParentDashboard() {
               </div>
               <div class="metric-card" style="padding:12px;">
                 <div class="metric-label" style="font-size:0.75rem;">Verified Missions</div>
-                <div style="font-weight:800; font-size:1.1rem;">${(c.activities || []).filter(a => a.status === 'Verified').length}</div>
+                <div style="font-weight:800; font-size:1.1rem;">${(c.activities || []).filter(a => a.status === 'Verified' || a.status === 'verified_by_teacher').length}</div>
               </div>
               <div class="metric-card" style="padding:12px;">
-                <div class="metric-label" style="font-size:0.75rem;">Credibility Level</div>
-                <div style="font-weight:700; font-size:0.95rem; color:#10b981;">Cadet Level 2</div>
+                <div class="metric-label" style="font-size:0.75rem;">Reward Points</div>
+                <div style="font-weight:700; font-size:0.95rem; color:#10b981;">${c.reward_points || 0} pts</div>
               </div>
             </div>
 
@@ -3225,7 +4143,7 @@ async function loadParentDashboard() {
                       ${c.activities.map(a => `
                         <tr>
                           <td><strong>Week ${a.week || 4}</strong><div style="font-size:0.72rem; color:var(--text-muted);">${a.activity_date || ''}</div></td>
-                          <td><strong>${a.title}</strong></td>
+                          <td><strong>${escapeHtml(a.title)}</strong></td>
                           <td>
                             <div class="before-after-container">
                               <div><div class="before-after-label">BEFORE</div>${a.before_photo ? `<a href="${a.before_photo}" target="_blank"><img class="before-after-thumb" src="${a.before_photo}" alt="Before" /></a>` : '—'}</div>
@@ -3233,7 +4151,7 @@ async function loadParentDashboard() {
                             </div>
                           </td>
                           <td>${statusBadgeHtml(a.status)}</td>
-                          <td><span style="font-style:italic;">${a.teacher_remarks || a.teacher_feedback || (a.status === 'Verified' ? 'Approved by Teacher' : 'Pending Review')}</span></td>
+                          <td><span style="font-style:italic;">${escapeHtml(a.teacher_remarks || a.teacher_feedback || (a.status === 'Verified' ? 'Approved by Teacher' : 'Pending Review'))}</span></td>
                         </tr>
                       `).join('')}
                     </tbody>
@@ -3246,27 +4164,31 @@ async function loadParentDashboard() {
       }
     }
 
-    // Announcements
+    // Announcements (Live from database only; show clean empty state when deleted)
     const notifContainer = document.getElementById('par-announcements-list');
     if (notifContainer) {
-      const items = announcements && announcements.length ? announcements : [
-        { title: 'Vidyalaya Monthly Clean Air Drive', message: 'All students are encouraged to document bare soil mulching and morning dust dampening before Dec 5.', created_at: new Date().toISOString() },
-        { title: 'Parent-Teacher Eco Meet Scheduled', message: 'Join us on Saturday at 11 AM to review Team standings and the Vidyalaya eco championship.', created_at: new Date().toISOString() }
-      ];
-      notifContainer.innerHTML = items.map(n => `
-        <div style="padding:12px; background:var(--bg-surface-elevated); border-left:4px solid var(--primary-500); border-radius:var(--radius-sm); margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-          <div style="flex:1;">
-            <div style="font-weight:700; font-size:0.9rem;">${n.title}</div>
-            <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${n.message || n.body || ''}</div>
-            <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">${n.created_at ? new Date(n.created_at).toLocaleDateString() : (n.date || 'Recent')}</div>
+      if (!announcements || announcements.length === 0) {
+        notifContainer.innerHTML = `
+          <div style="font-size:0.86rem; color:var(--text-muted); padding:16px; text-align:center; background:var(--bg-surface-elevated); border-radius:var(--radius-sm);">
+            No official announcements right now.
           </div>
-          ${STATE.user && STATE.user.role === 'admin' && n.id ? `
-            <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.75rem; padding:4px 8px; white-space:nowrap;" onclick="adminDeleteAnnouncement('${n.id}', '${(n.title||'').replace(/'/g, "\\'")}')">
-              🗑️ Delete
-            </button>
-          ` : ''}
-        </div>
-      `).join('');
+        `;
+      } else {
+        notifContainer.innerHTML = announcements.map(n => `
+          <div style="padding:12px; background:var(--bg-surface-elevated); border-left:4px solid var(--primary-500); border-radius:var(--radius-sm); margin-bottom:8px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+            <div style="flex:1;">
+              <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(n.title)}</div>
+              <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(n.message || n.body || '')}</div>
+              <div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">${n.created_at ? new Date(n.created_at).toLocaleDateString() : (n.date || 'Recent')}</div>
+            </div>
+            ${STATE.user && STATE.user.role === 'admin' && n.id ? `
+              <button class="btn-secondary" style="color:#ef4444; border-color:#fca5a5; font-size:0.75rem; padding:4px 8px; white-space:nowrap;" onclick="adminDeleteAnnouncement('${n.id}', '${escapeHtml(n.title || '').replace(/'/g, "\\'")}')">
+                🗑️ Delete
+              </button>
+            ` : ''}
+          </div>
+        `).join('');
+      }
     }
   } catch (err) {
     console.error('loadParentDashboard error:', err);
@@ -3312,7 +4234,7 @@ async function loadTeacherSubmissions() {
       <tr>
         <td>
           <strong>${s.student_name || 'Cadet'}</strong>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${s.school_name || 'KV No. 1 Simrol'}</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">${s.school_name || 'PM SHRI KV Balaghat'}</div>
         </td>
         <td>
           <span class="status-pill accepted">${s.team_name || 'Team A'}</span>
@@ -3405,7 +4327,7 @@ async function openAddStudentModal() {
         mobile: '9876543' + Math.floor(100 + Math.random() * 900),
         password: 'Password@123',
         confirm_password: 'Password@123',
-        school_name: 'Kendriya Vidyalaya No. 1, Simrol',
+        school_name: 'PM SHRI Kendriya Vidyalaya Balaghat',
         class_name: 'Class 10',
         section: 'A',
         roll_number: roll,

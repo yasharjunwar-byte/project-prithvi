@@ -92,8 +92,21 @@ router.get('/evaluations', (req, res) => {
   return res.json({ success: true, evaluations: evals });
 });
 
+// Guard: prevent unapproved teachers from performing educator actions
+function checkTeacherApproved(req, res, next) {
+  if (req.user.role === 'admin') return next();
+  const rawUser = req.rawUser || db.getById('users', req.user.id);
+  if (rawUser && (rawUser.status === 'pending_approval' || rawUser.approval_status === 'pending_approval' || rawUser.approval_status === 'pending')) {
+    return res.status(403).json({
+      success: false,
+      message: 'Your teacher account is pending administrator approval. Management actions will be enabled once approved.'
+    });
+  }
+  next();
+}
+
 // POST /api/school/evaluate (Teacher / Admin evaluation entry)
-router.post('/evaluate', requireAuth, requireRole('school', 'admin'), upload.single('evidence_photo'), (req, res) => {
+router.post('/evaluate', requireAuth, requireRole('teacher', 'school', 'admin'), checkTeacherApproved, upload.single('evidence_photo'), (req, res) => {
   try {
     const {
       school_id = 'sch-001',
@@ -269,7 +282,7 @@ router.get('/monthly-standings', (req, res) => {
 });
 
 // POST /api/school/prizes (Admin / Teacher record prizes)
-router.post('/prizes', requireAuth, requireRole('school', 'admin'), (req, res) => {
+router.post('/prizes', requireAuth, requireRole('teacher', 'school', 'admin'), checkTeacherApproved, (req, res) => {
   const { month_year, winning_team_id, total_score, prize_description } = req.body;
   if (!month_year || !winning_team_id || !prize_description) {
     return res.status(400).json({ success: false, message: 'Month, winning team, and prize description are required.' });
@@ -296,7 +309,7 @@ router.post('/prizes', requireAuth, requireRole('school', 'admin'), (req, res) =
 });
 
 // POST /api/school/students (Add student member)
-router.post('/students', requireAuth, requireRole('teacher', 'school', 'admin'), (req, res) => {
+router.post('/students', requireAuth, requireRole('teacher', 'school', 'admin'), checkTeacherApproved, (req, res) => {
   const { team_id, name, class_grade, roll_no } = req.body;
   if (!team_id || !name || !class_grade) {
     return res.status(400).json({ success: false, message: 'Team ID, student name, and class/grade are required.' });
@@ -329,7 +342,7 @@ router.get('/student-submissions', requireAuth, requireRole('teacher', 'school',
 });
 
 // POST /api/school/verify-activity/:id (Teacher verifies student activity)
-router.post('/verify-activity/:id', requireAuth, requireRole('teacher', 'school', 'admin'), (req, res) => {
+router.post('/verify-activity/:id', requireAuth, requireRole('teacher', 'school', 'admin'), checkTeacherApproved, (req, res) => {
   const { feedback, status = 'Verified', teacher_remarks } = req.body;
   const activity = db.getById('student_activities', req.params.id);
   if (!activity) return res.status(404).json({ success: false, message: 'Activity not found.' });
@@ -403,7 +416,7 @@ router.get('/students-list', requireAuth, requireRole('teacher', 'school', 'admi
 router.get('/students-roster', requireAuth, requireRole('teacher', 'school', 'admin'), handleStudentsList);
 
 // POST /api/school/announcements
-router.post('/announcements', requireAuth, requireRole('teacher', 'school', 'admin'), (req, res) => {
+router.post('/announcements', requireAuth, requireRole('teacher', 'school', 'admin'), checkTeacherApproved, (req, res) => {
   const { title, message } = req.body;
   if (!title || !message) {
     return res.status(400).json({ success: false, message: 'Title and message are required.' });
@@ -412,7 +425,11 @@ router.post('/announcements', requireAuth, requireRole('teacher', 'school', 'adm
   const newAnn = {
     id: 'ann-' + Date.now().toString().slice(-6),
     title: title.trim(),
+    body: message.trim(),
     message: message.trim(),
+    date: new Date().toISOString().split('T')[0],
+    target_role: 'student',
+    created_by: req.user.full_name,
     author: req.user.full_name,
     created_at: new Date().toISOString()
   };

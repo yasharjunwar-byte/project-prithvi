@@ -39,10 +39,16 @@ router.get('/dashboard', (req, res) => {
   const user = db.getById('users', req.user.id);
   if (!user) return res.status(404).json({ success: false, message: 'Student account not found.' });
 
-  // Assigned team
-  const teams = db.getAll('teams');
-  const team = teams.find(t => t.id === user.team_id) || teams[0];
-  const teamKey = team ? team.team_key : 'A';
+  // Assigned team (with safe fallback if teams list is empty)
+  const teams = db.getAll('teams') || [];
+  const team = teams.find(t => t.id === user.team_id) || teams[0] || {
+    id: 'team-a',
+    team_key: 'A',
+    name: 'Team A – Green Guardians',
+    leader_name: 'To be assigned',
+    theme_color: '#10b981'
+  };
+  const teamKey = team.team_key || 'A';
 
   // Current week & assigned task
   const currentWeek = 4; // Currently week 4 of November 2026
@@ -78,19 +84,24 @@ router.get('/dashboard', (req, res) => {
   // Deadline: Friday of current week
   const deadline = '2026-12-04T17:00:00Z';
 
+  // Filter announcements relevant to students
+  const announcements = (db.getAll('announcements') || [])
+    .filter(a => !a.target_role || a.target_role === 'all' || a.target_role === 'student')
+    .sort((a, b) => new Date(b.created_at || b.date) - new Date(a.created_at || a.date));
+
   return res.json({
     success: true,
     student: {
       id: user.id,
       name: user.full_name,
       full_name: user.full_name,
-      school_name: user.school_name || 'Kendriya Vidyalaya No. 1, Simrol',
+      school_name: user.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat',
       class_grade: user.class_grade || 'Class 10',
       class_name: user.class_name || user.class_grade || 'Class 10',
       section: user.section || 'A',
-      roll_no: user.roll_no || '102',
-      roll_number: user.roll_number || user.roll_no || '102',
-      student_id_code: user.student_id_code || 'KV-2026-102',
+      roll_no: user.roll_no || '—',
+      roll_number: user.roll_number || user.roll_no || '—',
+      student_id_code: user.student_id_code || '',
       team: {
         id: team.id,
         key: team.team_key,
@@ -102,6 +113,7 @@ router.get('/dashboard', (req, res) => {
       task_instructions: taskInstructions[assignedTask] || 'Follow standard environmental safety protocols.',
       current_week: currentWeek,
       deadline,
+      xp: user.xp || 0,
       personal_xp: user.xp || 0,
       reward_points: user.reward_points || 0,
       badges: user.badges || ['Cadet Explorer', 'Green Defender'],
@@ -125,7 +137,7 @@ router.get('/dashboard', (req, res) => {
       task_name: assignedTask
     },
     activities: myActivities,
-    announcements: db.getAll('announcements')
+    announcements
   });
 });
 
@@ -170,8 +182,12 @@ router.post(
       }
 
       // Team
-      const teams = db.getAll('teams');
-      const team = teams.find(t => t.id === user.team_id) || teams[0];
+      const teams = db.getAll('teams') || [];
+      const team = teams.find(t => t.id === user.team_id) || teams[0] || {
+        id: 'team-a',
+        team_key: 'A',
+        name: 'Team A – Green Guardians'
+      };
       const assignedTask = task_category || db.getAssignedTask(team.team_key, actWeek);
 
       const newActivity = {
@@ -179,7 +195,7 @@ router.post(
         student_id: user.id,
         student_name: user.full_name,
         school_id: user.school_id || 'sch-001',
-        school_name: user.school_name || 'Kendriya Vidyalaya No. 1, Simrol',
+        school_name: user.school_name || 'PM SHRI Kendriya Vidyalaya Balaghat',
         team_id: team.id,
         team_name: team.name,
         week: actWeek,
@@ -209,7 +225,7 @@ router.post(
         user_id: user.id,
         request_id: null,
         xp: 15,
-        reason: `Submitted activity: ${title} (${assignedTask})`
+        reason: `Submitted activity: ${actTitle} (${assignedTask})`
       });
 
       db.audit(user.id, user.full_name, 'STUDENT_ACTIVITY_SUBMITTED', `Submitted activity ${newActivity.id} for Week ${week_number}`);

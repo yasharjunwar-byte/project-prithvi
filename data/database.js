@@ -16,12 +16,18 @@ let db = null;
 
 function saveDb() {
   if (!db) return;
+  const data = JSON.stringify(db, null, 2);
   try {
-    const data = JSON.stringify(db, null, 2);
     fs.writeFileSync(TEMP_FILE, data, 'utf8');
-    fs.renameSync(TEMP_FILE, DB_FILE);
+    try {
+      fs.renameSync(TEMP_FILE, DB_FILE);
+    } catch (renameErr) {
+      // Fallback for Windows EPERM/EBUSY transient file locks
+      fs.writeFileSync(DB_FILE, data, 'utf8');
+      try { if (fs.existsSync(TEMP_FILE)) fs.unlinkSync(TEMP_FILE); } catch (_) {}
+    }
   } catch (err) {
-    console.error('Failed to save database atomically:', err);
+    console.error('Failed to save database:', err);
   }
 }
 
@@ -56,6 +62,9 @@ function runMigrations() {
       tagline: 'Innovating for a Greener Tomorrow.',
       institution: 'PM SHRI Kendriya Vidyalaya Balaghat',
       supporting_statement: 'Driven by ideas. Built through innovation. Inspired by our planet.',
+      hero_title: 'Unified Pollution Control & Smart Waste Management',
+      hero_subtitle: 'Connecting Students, Parents, School Teachers, Municipal Corporations & Gaushalas, and Citizens into one high-impact digital sustainability ecosystem.',
+      footer_text: '© 2026 Project Prithvi. All Rights Reserved. Co-founded by Kshitij Pawar & Yash Arjunwar.',
       about_us: 'Project Prithvi is a student-led environmental initiative focused on addressing environmental challenges through technology, awareness and collective action. Initiated at PM SHRI Kendriya Vidyalaya Balaghat, the platform bridges digital waste collection with school-based pollution control initiatives to create measurable ecological restoration.',
       mission: 'To combat environmental pollution through community-driven smart waste management and student-led environmental initiatives, creating a sustainable and zero-waste tomorrow.',
       vision: 'A unified digital ecosystem uniting citizens, students, schools, municipal authorities, and recyclers to achieve measurable environmental restoration and circular waste practices.',
@@ -68,26 +77,22 @@ function runMigrations() {
         linkedin: '',
         instagram: ''
       },
-      faqs: [
-        {
-          q: 'What is Project Prithvi?',
-          a: 'Project Prithvi is a comprehensive environmental technology platform connecting citizens, students, schools, municipal corporations, gaushalas, and certified recyclers for digital waste collection, verification, rewards, and school-based pollution control.'
-        },
-        {
-          q: 'How do citizens submit waste for collection?',
-          a: 'Registered citizens can submit requests across three waste categories: Non-Agricultural Waste, Agricultural Waste, and E-Waste. The system automatically routes the request to authorized collection partners based on category and location.'
-        },
-        {
-          q: 'How does the student and school initiative work?',
-          a: 'Students participate in practical 4-week environmental activities covering Tree Plantation, Dust Control, Proper Garbage Disposal, and Smoke & Burning Prevention, supervised and verified by educators.'
-        },
-        {
-          q: 'How are rewards earned and redeemed?',
-          a: 'Every verified waste collection and completed school task awards Reward Points and XP, which can be tracked on the user dashboard and redeemed in the Rewards Store.'
-        }
-      ]
+      faqs: []
     };
     changed = true;
+  } else {
+    if (!db.site_content.hero_title) {
+      db.site_content.hero_title = 'Unified Pollution Control & Smart Waste Management';
+      changed = true;
+    }
+    if (!db.site_content.hero_subtitle) {
+      db.site_content.hero_subtitle = 'Connecting Students, Parents, School Teachers, Municipal Corporations & Gaushalas, and Citizens into one high-impact digital sustainability ecosystem.';
+      changed = true;
+    }
+    if (!db.site_content.footer_text) {
+      db.site_content.footer_text = '© 2026 Project Prithvi. All Rights Reserved. Co-founded by Kshitij Pawar & Yash Arjunwar.';
+      changed = true;
+    }
   }
 
   // Ensure Founder Profiles exist
@@ -146,7 +151,51 @@ function runMigrations() {
         target_authority: 'Authorised CPCB/State PCB Certified E-Waste Recyclers',
         points_per_kg: 50,
         active: true
+      },
+      {
+        id: 'cat-other',
+        name: 'Other Waste',
+        slug: 'other',
+        description: 'Construction debris, textile/clothing scraps, bulky household goods, garden clippings, and miscellaneous recyclable items.',
+        target_authority: 'Municipal Special Collection Unit & Authorised Waste Partners',
+        points_per_kg: 6,
+        active: true
       }
+    ];
+    changed = true;
+  } else if (!db.categories.find(c => c.id === 'cat-other')) {
+    db.categories.push({
+      id: 'cat-other',
+      name: 'Other Waste',
+      slug: 'other',
+      description: 'Construction debris, textile/clothing scraps, bulky household goods, garden clippings, and miscellaneous recyclable items.',
+      target_authority: 'Municipal Special Collection Unit & Authorised Waste Partners',
+      points_per_kg: 6,
+      active: true
+    });
+    changed = true;
+  }
+
+  // Ensure structural Vidyalaya school & 4 challenge teams exist (no demo student records)
+  if (!db.schools || db.schools.length === 0) {
+    db.schools = [
+      {
+        id: 'sch-001',
+        name: 'PM SHRI Kendriya Vidyalaya Balaghat',
+        city: 'Balaghat',
+        state: 'Madhya Pradesh',
+        status: 'active'
+      }
+    ];
+    changed = true;
+  }
+
+  if (!db.teams || db.teams.length === 0) {
+    db.teams = [
+      { id: 'team-a', school_id: 'sch-001', team_key: 'A', name: 'Team A – Green Guardians', leader_name: 'To be assigned', members_count: 0, theme_color: '#10b981' },
+      { id: 'team-b', school_id: 'sch-001', team_key: 'B', name: 'Team B – Dust Busters', leader_name: 'To be assigned', members_count: 0, theme_color: '#f59e0b' },
+      { id: 'team-c', school_id: 'sch-001', team_key: 'C', name: 'Team C – Waste Management', leader_name: 'To be assigned', members_count: 0, theme_color: '#3b82f6' },
+      { id: 'team-d', school_id: 'sch-001', team_key: 'D', name: 'Team D – Smoke Prevention', leader_name: 'To be assigned', members_count: 0, theme_color: '#ef4444' }
     ];
     changed = true;
   }
@@ -325,6 +374,15 @@ function initDb() {
         target_authority: 'Authorised CPCB/State PCB Certified E-Waste Recyclers',
         points_per_kg: 50,
         active: true
+      },
+      {
+        id: 'cat-other',
+        name: 'Other Waste',
+        slug: 'other',
+        description: 'Construction debris, textile/clothing scraps, bulky household goods, garden clippings, and miscellaneous recyclable items.',
+        target_authority: 'Municipal Special Collection Unit & Authorised Waste Partners',
+        points_per_kg: 6,
+        active: true
       }
     ],
     authorities: [],
@@ -333,8 +391,21 @@ function initDb() {
     xp_transactions: [],
     products: [],
     redemptions: [],
-    schools: [],
-    teams: [],
+    schools: [
+      {
+        id: 'sch-001',
+        name: 'PM SHRI Kendriya Vidyalaya Balaghat',
+        city: 'Balaghat',
+        state: 'Madhya Pradesh',
+        status: 'active'
+      }
+    ],
+    teams: [
+      { id: 'team-a', school_id: 'sch-001', team_key: 'A', name: 'Team A – Green Guardians', leader_name: 'To be assigned', members_count: 0, theme_color: '#10b981' },
+      { id: 'team-b', school_id: 'sch-001', team_key: 'B', name: 'Team B – Dust Busters', leader_name: 'To be assigned', members_count: 0, theme_color: '#f59e0b' },
+      { id: 'team-c', school_id: 'sch-001', team_key: 'C', name: 'Team C – Waste Management', leader_name: 'To be assigned', members_count: 0, theme_color: '#3b82f6' },
+      { id: 'team-d', school_id: 'sch-001', team_key: 'D', name: 'Team D – Smoke Prevention', leader_name: 'To be assigned', members_count: 0, theme_color: '#ef4444' }
+    ],
     students: [],
     evaluations: [],
     prizes: [],
@@ -396,6 +467,9 @@ function initDb() {
       tagline: 'Innovating for a Greener Tomorrow.',
       institution: 'PM SHRI Kendriya Vidyalaya Balaghat',
       supporting_statement: 'Driven by ideas. Built through innovation. Inspired by our planet.',
+      hero_title: 'Unified Pollution Control & Smart Waste Management',
+      hero_subtitle: 'Connecting Students, Parents, School Teachers, Municipal Corporations & Gaushalas, and Citizens into one high-impact digital sustainability ecosystem.',
+      footer_text: '© 2026 Project Prithvi. All Rights Reserved. Co-founded by Kshitij Pawar & Yash Arjunwar.',
       about_us: 'Project Prithvi is a student-led environmental initiative focused on addressing environmental challenges through technology, awareness and collective action. Initiated at PM SHRI Kendriya Vidyalaya Balaghat, the platform bridges digital waste collection with school-based pollution control initiatives to create measurable ecological restoration.',
       mission: 'To combat environmental pollution through community-driven smart waste management and student-led environmental initiatives, creating a sustainable and zero-waste tomorrow.',
       vision: 'A unified digital ecosystem uniting citizens, students, schools, municipal authorities, and recyclers to achieve measurable environmental restoration and circular waste practices.',
@@ -470,6 +544,17 @@ const dbService = {
       return true;
     }
     return false;
+  },
+
+  deleteWhere(table, predicate) {
+    if (!db || !db[table]) return 0;
+    const initialLen = db[table].length;
+    db[table] = db[table].filter(item => !predicate(item));
+    const removed = initialLen - db[table].length;
+    if (removed > 0) {
+      saveDb();
+    }
+    return removed;
   },
 
   getSiteContent() {

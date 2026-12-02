@@ -77,7 +77,7 @@ const PrithviCharts = {
     const chartHeight = height - padding.top - padding.bottom;
 
     // Calculate max value
-    const maxVal = Math.max(...monthlyData.map(d => (d.non_agri || 0) + (d.agri || 0) + (d.e_waste || 0)), 35);
+    const maxVal = Math.max(...monthlyData.map(d => (d.non_agri || 0) + (d.agri || 0) + (d.e_waste || 0) + (d.other || 0)), 35);
 
     const barWidth = Math.floor(chartWidth / (monthlyData.length * 1.8));
     const step = chartWidth / monthlyData.length;
@@ -101,20 +101,21 @@ const PrithviCharts = {
 
     // Draw Bars
     monthlyData.forEach((item, index) => {
-      const total = (item.non_agri || 0) + (item.agri || 0) + (item.e_waste || 0);
+      const total = (item.non_agri || 0) + (item.agri || 0) + (item.e_waste || 0) + (item.other || 0);
       const barH = (total / maxVal) * chartHeight;
       const x = padding.left + index * step + (step - barWidth) / 2;
       const y = padding.top + (chartHeight - barH);
 
-      // Stacked gradient bar
-      const grad = ctx.createLinearGradient(0, y, 0, y + barH);
-      grad.addColorStop(0, '#10b981');
-      grad.addColorStop(1, '#047857');
+      if (barH > 0) {
+        const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+        grad.addColorStop(0, '#10b981');
+        grad.addColorStop(1, '#047857');
 
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.roundRect(x, y, barWidth, barH, [4, 4, 0, 0]);
-      ctx.fill();
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barH, [4, 4, 0, 0]);
+        ctx.fill();
+      }
 
       // Month label
       ctx.fillStyle = document.documentElement.getAttribute('data-theme') === 'light' ? '#475569' : '#94a3b8';

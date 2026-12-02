@@ -66,6 +66,15 @@
       "target_authority": "Authorised CPCB/State PCB Certified E-Waste Recyclers",
       "points_per_kg": 50,
       "active": true
+    },
+    {
+      "id": "cat-other",
+      "name": "Other Waste",
+      "slug": "other",
+      "description": "Construction debris, textile/clothing scraps, bulky household goods, garden clippings, and miscellaneous recyclable items.",
+      "target_authority": "Municipal Special Collection Unit & Authorised Waste Partners",
+      "points_per_kg": 6,
+      "active": true
     }
   ],
   "authorities": [],
@@ -185,66 +194,76 @@
     }
   ],
   "redemptions": [],
-  "schools": [],
-  "teams": [],
+  "schools": [
+    {
+      "id": "sch-001",
+      "name": "PM SHRI Kendriya Vidyalaya Balaghat",
+      "city": "Balaghat",
+      "state": "Madhya Pradesh",
+      "status": "active"
+    }
+  ],
+  "teams": [
+    {
+      "id": "team-a",
+      "school_id": "sch-001",
+      "team_key": "A",
+      "name": "Team A – Green Guardians",
+      "leader_name": "To be assigned",
+      "members_count": 0,
+      "theme_color": "#10b981"
+    },
+    {
+      "id": "team-b",
+      "school_id": "sch-001",
+      "team_key": "B",
+      "name": "Team B – Dust Busters",
+      "leader_name": "To be assigned",
+      "members_count": 0,
+      "theme_color": "#f59e0b"
+    },
+    {
+      "id": "team-c",
+      "school_id": "sch-001",
+      "team_key": "C",
+      "name": "Team C – Waste Management",
+      "leader_name": "To be assigned",
+      "members_count": 0,
+      "theme_color": "#3b82f6"
+    },
+    {
+      "id": "team-d",
+      "school_id": "sch-001",
+      "team_key": "D",
+      "name": "Team D – Smoke Prevention",
+      "leader_name": "To be assigned",
+      "members_count": 0,
+      "theme_color": "#ef4444"
+    }
+  ],
   "students": [],
   "evaluations": [],
   "prizes": [],
-  "notifications": [
-    {
-      "id": "notif-bcd84289",
-      "user_id": "usr-admin-yash",
-      "title": "Official Platform Announcement",
-      "message": "miya khalifa xxx",
-      "type": "announcement",
-      "related_id": "ann-1795983929417",
-      "read": false,
-      "created_at": "2026-11-29T20:25:29.420Z"
-    },
-    {
-      "id": "notif-4e3e8db6",
-      "user_id": "usr-admin-kshitij",
-      "title": "Official Platform Announcement",
-      "message": "miya khalifa xxx",
-      "type": "announcement",
-      "related_id": "ann-1795983929417",
-      "read": true,
-      "created_at": "2026-11-29T20:25:29.419Z",
-      "updated_at": "2026-11-29T20:25:43.925Z"
-    },
-    {
-      "id": "notif-f2ffa9fa",
-      "user_id": "usr-admin-yash",
-      "title": "Community Cleanliness Initiative",
-      "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
-      "type": "announcement",
-      "related_id": "ann-1795983786977",
-      "read": false,
-      "created_at": "2026-11-29T20:23:06.981Z"
-    },
-    {
-      "id": "notif-50a40afa",
-      "user_id": "usr-admin-kshitij",
-      "title": "Community Cleanliness Initiative",
-      "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
-      "type": "announcement",
-      "related_id": "ann-1795983786977",
-      "read": true,
-      "created_at": "2026-11-29T20:23:06.979Z",
-      "updated_at": "2026-11-29T20:25:43.926Z"
-    },
-    {
-      "id": "notif-f97fb9d7",
-      "user_id": "b3a787c7-cca6-4d24-bdf5-7134dd88bbd2",
-      "title": "Waste Request Submitted",
-      "message": "Your request REQ-2026-001 for 55 kg of Heuw has been routed to Central Municipal Dispatch.",
-      "type": "request",
-      "related_id": "REQ-2026-001",
-      "read": false,
-      "created_at": "2026-11-29T20:11:14.642Z"
-    }
-  ],
+  "notifications": [],
   "audit_logs": [
+    {
+      "id": "aud-2ef5e7fd",
+      "actor_id": "usr-admin-yash",
+      "actor_name": "Yash Arjunwar",
+      "action": "DELETE_ANNOUNCEMENT",
+      "details": "Deleted announcement: Community Cleanliness Initiative",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:31:59.937Z"
+    },
+    {
+      "id": "aud-0830a390",
+      "actor_id": "usr-admin-yash",
+      "actor_name": "Yash Arjunwar",
+      "action": "DELETE_ANNOUNCEMENT",
+      "details": "Deleted announcement: Official Platform Announcement",
+      "ip": "127.0.0.1",
+      "created_at": "2026-11-29T20:31:55.327Z"
+    },
     {
       "id": "aud-ed1e92b2",
       "actor_id": "usr-admin-kshitij",
@@ -527,7 +546,8 @@
     "reward_rates": {
       "cat-non-agri": 12,
       "cat-agri": 8,
-      "cat-ewaste": 50
+      "cat-ewaste": 50,
+      "cat-other": 6
     },
     "xp_rates": {
       "registration": 20,
@@ -538,34 +558,13 @@
       "community_contribution": 20
     },
     "platform_name": "Project Prithvi – Smart Waste & Pollution Control",
-    "demo_mode": true,
+    "demo_mode": false,
     "allow_authority_self_signup": true,
     "updated_at": "2026-11-29T16:20:42.483Z"
   },
   "student_activities": [],
   "parent_student_links": [],
-  "announcements": [
-    {
-      "id": "ann-1795983929417",
-      "title": "Official Platform Announcement",
-      "body": "miya khalifa xxx",
-      "message": "miya khalifa xxx",
-      "date": "2026-11-29",
-      "target_role": "all",
-      "created_by": "Yash Arjunwar",
-      "created_at": "2026-11-29T20:25:29.417Z"
-    },
-    {
-      "id": "ann-1795983786977",
-      "title": "Community Cleanliness Initiative",
-      "body": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
-      "message": "Official announcement from Kshitij Pawar: Cleanliness drive begins this Saturday across all zones.",
-      "date": "2026-11-29",
-      "target_role": "all",
-      "created_by": "Kshitij Pawar",
-      "created_at": "2026-11-29T20:23:06.977Z"
-    }
-  ],
+  "announcements": [],
   "gallery": [],
   "milestones": [],
   "achievements": [],
@@ -625,6 +624,9 @@
         "q": "How are rewards earned and redeemed?",
         "a": "Every verified waste collection and completed school task awards Reward Points and XP, which can be tracked on the user dashboard and redeemed in the Rewards Store."
       }
-    ]
+    ],
+    "hero_title": "Unified Pollution Control & Smart Waste Management",
+    "hero_subtitle": "Connecting Students, Parents, School Teachers, Municipal Corporations & Gaushalas, and Citizens into one high-impact digital sustainability ecosystem.",
+    "footer_text": "© 2026 Project Prithvi. All Rights Reserved. Co-founded by Kshitij Pawar & Yash Arjunwar."
   }
 }

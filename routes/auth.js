@@ -58,22 +58,28 @@ router.post('/register', (req, res) => {
       // Student specific
       school_name,
       class_grade,
+      class_name,
       section,
       roll_no,
+      roll_number,
       student_id_code,
+      student_id,
       parent_contact,
       // Parent specific
       child_school_name,
+      child_school,
       child_name,
       relationship,
       // Teacher specific
       designation,
       teacher_id_code,
+      teacher_id,
       // Organisation specific
       org_name,
       org_type,
       org_reg_no,
-      authorized_rep_name
+      authorized_rep_name,
+      representative_name
     } = req.body;
 
     const normalizedRole = (role || 'citizen').toLowerCase().trim();
@@ -117,6 +123,10 @@ router.post('/register', (req, res) => {
 
     const salt = bcrypt.genSaltSync(10);
     const password_hash = bcrypt.hashSync(password, salt);
+    const settings = db.getSettings();
+    const regXp = (settings.xp_rates && settings.xp_rates.registration !== undefined)
+      ? Number(settings.xp_rates.registration)
+      : 20;
 
     let newUser = {
       full_name: full_name.trim(),
@@ -124,14 +134,18 @@ router.post('/register', (req, res) => {
       mobile: cleanMobile,
       password_hash,
       status: 'active',
+      approval_status: 'approved',
       reward_points: 0,
-      xp: 20, // Initial welcome bonus
+      xp: regXp, // Initial welcome bonus from admin settings
       verified: true,
       must_change_password: false,
       created_at: new Date().toISOString()
     };
 
     if (normalizedRole === 'student') {
+      const resolvedClass = (class_grade || class_name || 'Class 10').trim();
+      const resolvedRoll = (roll_no || roll_number || '').trim();
+      const resolvedStuId = (student_id_code || student_id || '').trim();
       newUser = {
         ...newUser,
         role: 'student',
@@ -139,27 +153,32 @@ router.post('/register', (req, res) => {
         city: (city || 'Balaghat').trim(),
         pincode: (pincode || '481001').replace(/\D/g, ''),
         school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
-        class_grade: (class_grade || 'Class 10').trim(),
-        class_name: (class_grade || 'Class 10').trim(),
+        class_grade: resolvedClass,
+        class_name: resolvedClass,
         section: (section || 'A').trim(),
-        roll_no: (roll_no || '').trim(),
-        roll_number: (roll_no || '').trim(),
-        student_id_code: (student_id_code || '').trim(),
+        roll_no: resolvedRoll,
+        roll_number: resolvedRoll,
+        student_id_code: resolvedStuId,
         parent_contact: (parent_contact || '').replace(/\D/g, ''),
         badges: ['New Earth Cadet']
       };
     } else if (normalizedRole === 'parent') {
+      const resolvedChildSchool = (child_school_name || child_school || school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
       newUser = {
         ...newUser,
         role: 'parent',
         address: (address || 'Parent Residence').trim(),
         city: (city || 'Balaghat').trim(),
         pincode: (pincode || '481001').replace(/\D/g, ''),
-        child_school_name: (child_school_name || school_name || '').trim(),
+        child_school_name: resolvedChildSchool,
         child_name: (child_name || '').trim(),
-        relationship: (relationship || 'Parent').trim()
+        relationship: (relationship || 'Parent').trim(),
+        approval_status: 'pending_approval',
+        status: 'pending_approval',
+        verified: false
       };
     } else if (normalizedRole === 'teacher' || normalizedRole === 'school') {
+      const resolvedTeacherId = (teacher_id_code || teacher_id || '').trim();
       newUser = {
         ...newUser,
         role: 'teacher',
@@ -168,7 +187,8 @@ router.post('/register', (req, res) => {
         pincode: (pincode || '481001').replace(/\D/g, ''),
         school_name: (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim(),
         designation: (designation || 'Environmental Educator').trim(),
-        teacher_id_code: (teacher_id_code || '').trim(),
+        teacher_id_code: resolvedTeacherId,
+        teacher_id: resolvedTeacherId,
         approval_status: 'pending_approval',
         status: 'pending_approval',
         verified: false
@@ -177,16 +197,17 @@ router.post('/register', (req, res) => {
       const organisationName = org_name || req.body.organisation_name || full_name;
       const organisationType = org_type || req.body.organisation_type || 'Waste Management Agency';
       const organisationRegNo = org_reg_no || req.body.organisation_reg_no || '';
-      const organisationRep = authorized_rep_name || req.body.authorized_rep_name || full_name;
+      const organisationRep = authorized_rep_name || representative_name || req.body.authorized_rep_name || full_name;
 
       let category_handled = 'non-agri';
       if (organisationType.includes('Gaushala') || organisationType.includes('Agri')) category_handled = 'agri';
-      if (organisationType.includes('E-Waste')) category_handled = 'e-waste';
+      else if (organisationType.includes('E-Waste')) category_handled = 'e-waste';
+      else if (organisationType.includes('Other')) category_handled = 'other';
 
       newUser = {
         ...newUser,
         role: 'organisation',
-        address: (address || 'Industrial Zone').trim(),
+        address: (address || 'Operating Zone').trim(),
         city: (city || 'Balaghat').trim(),
         pincode: (pincode || '481001').replace(/\D/g, ''),
         org_name: organisationName.trim(),
@@ -219,11 +240,46 @@ router.post('/register', (req, res) => {
         name: newUser.org_name,
         category_handled: newUser.category_handled,
         org_type: newUser.org_type,
+        org_reg_no: newUser.org_reg_no || '',
         contact_person: newUser.authorized_rep_name,
         phone: created.mobile,
         email: created.email,
         service_areas: [created.pincode || 'All PIN Codes'],
         status: 'pending_approval'
+      });
+    }
+
+    // If parent, create pending parent-student verification link
+    if (newUser.role === 'parent') {
+      const matchedStudent = newUser.child_name
+        ? db.find('users', u => u.role === 'student' && (u.full_name || '').toLowerCase() === newUser.child_name.toLowerCase())
+        : null;
+      db.insert('parent_student_links', {
+        id: 'lnk-' + Date.now().toString().slice(-6),
+        parent_id: created.id,
+        parent_name: created.full_name,
+        parent_email: created.email,
+        student_id: matchedStudent ? matchedStudent.id : null,
+        student_name: newUser.child_name || 'To be assigned',
+        school_name: newUser.child_school_name,
+        relationship: newUser.relationship || 'Parent',
+        status: 'pending_approval',
+        created_at: new Date().toISOString()
+      });
+    }
+
+    // Notify all active Super Admins whenever an approval request arrives
+    if (newUser.approval_status === 'pending_approval') {
+      const admins = db.filter('users', u => u.role === 'admin' && u.status === 'active');
+      const applicantLabel = newUser.org_name || newUser.full_name;
+      admins.forEach(adm => {
+        db.addNotification(
+          adm.id,
+          `New ${newUser.role.toUpperCase()} Approval Request`,
+          `${applicantLabel} (${newUser.email}) has registered as ${newUser.role} and awaits administrator approval.`,
+          'approval',
+          created.id
+        );
       });
     }
 
@@ -282,6 +338,13 @@ router.post('/login', (req, res) => {
 
     if (user.status === 'suspended') {
       return res.status(403).json({ success: false, message: 'Your account has been suspended by an administrator.' });
+    }
+
+    if (user.status === 'rejected') {
+      return res.status(403).json({
+        success: false,
+        message: `Your account registration was declined by an administrator.${user.rejected_reason ? ' Reason: ' + user.rejected_reason : ''}`
+      });
     }
 
     const match = bcrypt.compareSync(password, user.password_hash);

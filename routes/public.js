@@ -71,6 +71,33 @@ router.get('/achievements', (req, res) => {
   }
 });
 
+// GET /api/public/categories (Active waste categories with live points rates)
+router.get('/categories', (req, res) => {
+  try {
+    const categories = (db.getAll('categories') || []).filter(c => c.active !== false);
+    const settings = db.getSettings() || {};
+    const enhanced = categories.map(c => ({
+      ...c,
+      points_per_kg: (settings.reward_rates && settings.reward_rates[c.id]) || c.points_per_kg || 10
+    }));
+    return res.json({ success: true, categories: enhanced });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to retrieve waste categories.' });
+  }
+});
+
+// GET /api/public/announcements (Latest platform bulletins if any)
+router.get('/announcements', (req, res) => {
+  try {
+    const list = (db.getAll('announcements') || [])
+      .filter(a => !a.target_role || a.target_role === 'all')
+      .sort((a, b) => new Date(b.created_at || b.date) - new Date(a.created_at || a.date));
+    return res.json({ success: true, announcements: list });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to retrieve announcements.' });
+  }
+});
+
 // GET /api/public/stats (Dynamically computed from genuine database records)
 router.get('/stats', (req, res) => {
   try {

@@ -38,18 +38,31 @@ const upload = multer({
 
 // Helper to route request to appropriate authority based on category and PIN
 function routeAuthority(categoryId, pincode) {
-  const authorities = db.getAll('authorities');
+  const allAuthorities = db.getAll('authorities') || [];
+  // Prefer approved authorities; fall back to any existing list
+  const approved = allAuthorities.filter(a => a.status === 'approved' || a.status === 'active');
+  const authorities = approved.length > 0 ? approved : allAuthorities;
   let matchedAuth = null;
 
   if (categoryId === 'cat-non-agri') {
-    // Look for non-agri municipal partner servicing this PIN or default
-    matchedAuth = authorities.find(a => a.category_handled === 'non-agri' && a.service_areas.includes(pincode)) ||
-                  authorities.find(a => a.category_handled === 'non-agri') ||
+    matchedAuth = authorities.find(a => (a.category_handled === 'non-agri' || a.category_handled === 'all') && Array.isArray(a.service_areas) && a.service_areas.includes(pincode)) ||
+                  authorities.find(a => a.category_handled === 'non-agri' || a.category_handled === 'all') ||
                   authorities[0];
   } else if (categoryId === 'cat-agri') {
-    matchedAuth = authorities.find(a => a.category_handled === 'agri') || authorities[1] || authorities[0];
+    matchedAuth = authorities.find(a => (a.category_handled === 'agri' || a.category_handled === 'all') && Array.isArray(a.service_areas) && a.service_areas.includes(pincode)) ||
+                  authorities.find(a => a.category_handled === 'agri' || a.category_handled === 'all') ||
+                  authorities[0];
   } else if (categoryId === 'cat-ewaste') {
-    matchedAuth = authorities.find(a => a.category_handled === 'e-waste') || authorities[2] || authorities[0];
+    matchedAuth = authorities.find(a => (a.category_handled === 'e-waste' || a.category_handled === 'all') && Array.isArray(a.service_areas) && a.service_areas.includes(pincode)) ||
+                  authorities.find(a => a.category_handled === 'e-waste' || a.category_handled === 'all') ||
+                  authorities[0];
+  } else if (categoryId === 'cat-other') {
+    matchedAuth = authorities.find(a => (a.category_handled === 'other' || a.category_handled === 'all') && Array.isArray(a.service_areas) && a.service_areas.includes(pincode)) ||
+                  authorities.find(a => a.category_handled === 'other' || a.category_handled === 'all') ||
+                  authorities.find(a => a.category_handled === 'non-agri') ||
+                  authorities[0];
+  } else {
+    matchedAuth = authorities.find(a => a.category_handled === categoryId || a.category_handled === 'all') || authorities[0];
   }
 
   return matchedAuth;
@@ -368,9 +381,11 @@ router.post('/requests/:id/verify', requireAuth, requireRole('organisation', 'au
       verification_photo = req.body.receipt_fallback;
     }
 
-    // Calculate Reward Points using active conversion settings
+    // Calculate Reward Points using active conversion settings or category default
     const settings = db.getSettings();
-    const ratePerKg = (settings.reward_rates && settings.reward_rates[request.category_id]) || 10;
+    const catRecord = db.getById('categories', request.category_id);
+    const defaultRate = catRecord && catRecord.points_per_kg ? Number(catRecord.points_per_kg) : (request.category_id === 'cat-other' ? 6 : 10);
+    const ratePerKg = (settings.reward_rates && settings.reward_rates[request.category_id]) || defaultRate;
     
     // Quality multiplier
     let multiplier = 1.0;
