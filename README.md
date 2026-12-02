@@ -13,6 +13,12 @@ npm start
 ```
 The server will boot on `http://localhost:5000` (or the port defined by `PORT`).
 
+### Netlify Deployment
+
+Netlify publishes the existing HTML, CSS, and JavaScript in `public/` directly; there is no frontend build command. The project uses npm and Node.js 24. Netlify Server runs the Express API, Netlify Database stores dashboard records, and Netlify Blobs stores uploads. Netlify applies the included database migration at deploy time.
+
+The hosted database starts with the repository's public site content and catalog, not the local account records or activity history. On the first production startup, `PRITHVI_ADMIN_PASSWORD` provisions the repository owner's administrator login. The hosted app does not use the repository's sample credentials or the local demo password reset, which returns verification codes to the browser. Hosted users should contact an administrator for password resets.
+
 ### 2. Run Automated Verification Tests
 ```bash
 npm test

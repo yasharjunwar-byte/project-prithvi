@@ -1,0 +1,11 @@
+[build]
+  publish = "public"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+[dev]
+  framework = "#static"
+
+[server]
+  path = ["/api/*", "/uploads/*"]

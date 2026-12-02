@@ -5,43 +5,19 @@
  * Protected by strict backend role-based access control.
  */
 const express = require('express');
-const path = require('path');
-const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const db = require('../data/database');
 const { requireAuth, requireRole, sanitizeUser } = require('../middleware/auth');
+const { uploadMiddleware, uploadSection, uploadStorage } = require('../middleware/uploads');
 
 const router = express.Router();
 
 // Enforce administrative authentication on all routes in this file
 router.use(requireAuth, requireRole('admin'));
 
-// Configure Multer for persistent file uploads
-const UPLOAD_ROOT = path.join(__dirname, '..', 'public', 'uploads');
-if (!fs.existsSync(UPLOAD_ROOT)) {
-  fs.mkdirSync(UPLOAD_ROOT, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const section = (req.body.section || req.query.section || 'general').toLowerCase().replace(/[^a-z0-9_-]/g, '');
-    const targetDir = path.join(UPLOAD_ROOT, section);
-    if (!fs.existsSync(targetDir)) {
-      fs.mkdirSync(targetDir, { recursive: true });
-    }
-    cb(null, targetDir);
-  },
-  filename: function (req, file, cb) {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const safeBase = path.basename(file.originalname, ext).replace(/[^a-z0-9_-]/gi, '_');
-    const uniqueName = `${safeBase}-${Date.now()}${ext}`;
-    cb(null, uniqueName);
-  }
-});
-
 const upload = multer({
-  storage,
+  storage: uploadStorage('admin', uploadSection),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter: function (req, file, cb) {
     const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
@@ -56,13 +32,12 @@ const upload = multer({
 // ==========================================
 // 1. FILE UPLOAD ENDPOINT
 // ==========================================
-router.post('/upload', upload.single('file'), (req, res) => {
+router.post('/upload', uploadMiddleware(upload.single('file')), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No file uploaded.' });
     }
-    const section = (req.body.section || req.query.section || 'general').toLowerCase().replace(/[^a-z0-9_-]/g, '');
-    const relativeUrl = `/uploads/${section}/${req.file.filename}`;
+    const relativeUrl = `/uploads/${req.file.key}`;
     db.audit(req.user.id, req.user.full_name, 'FILE_UPLOAD', `Uploaded ${req.file.originalname} -> ${relativeUrl}`);
     return res.json({
       success: true,
