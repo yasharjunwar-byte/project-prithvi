@@ -411,6 +411,45 @@ async function runTests() {
     });
     assert('School can post, edit, and delete its announcements', postSchAnn.status === 201 && editSchAnn.status === 200 && delSchAnn.status === 200);
 
+    console.log('\n--- 9. Sandipani Vidyalaya Balaghat & PM SHRI KV Balaghat Verification ---');
+    const svbLogin = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: 'sandipanibalaghat@gmail.com',
+      password: 'Sandipani@2026'
+    });
+    assert('Sandipani Vidyalaya Balaghat logs in cleanly', svbLogin.status === 200 && svbLogin.body.user.school_id === 'sch-003' && svbLogin.body.user.address === 'Ambedkar Chowk Balaghat');
+
+    const svbRoster = await request({
+      path: '/api/school/students-roster',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${svbLogin.body.token}` }
+    });
+    assert('Sandipani roster shows all 77 students across 4 teams', svbRoster.status === 200 && svbRoster.body.students.length === 77 && svbRoster.body.teams.length === 4);
+
+    const kvLogin = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: 'balaghatkv@kvsrojabalpur.in',
+      password: 'KvBalaghat@2026'
+    });
+    assert('PM SHRI KV Balaghat logs in cleanly', kvLogin.status === 200 && kvLogin.body.user.school_id === 'sch-001' && kvLogin.body.user.address === 'PM SHRI KV Balaghat, Bharweli, Balaghat');
+
+    const kvRoster = await request({
+      path: '/api/school/students-roster',
+      method: 'GET',
+      headers: { Authorization: `Bearer ${kvLogin.body.token}` }
+    });
+    assert('KV Balaghat roster shows all 82 students across 4 teams', kvRoster.status === 200 && kvRoster.body.students.filter(s => s.id.startsWith('usr-kvb-')).length === 82 && kvRoster.body.teams.length === 4);
+
+    const svbStuLogin = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: '8770395735',
+      password: 'sandipani651'
+    });
+    assert('Sandipani student Samarath Satpute logs in via phone', svbStuLogin.status === 200 && svbStuLogin.body.user.school_name === 'Sandipani Vidyalaya Balaghat');
+
+    const kvStuLogin = await request({ path: '/api/auth/login', method: 'POST' }, {
+      identifier: '9424698461',
+      password: 'kvbgt10205'
+    });
+    assert('KV Balaghat student Atharva Meshram logs in via phone', kvStuLogin.status === 200 && kvStuLogin.body.user.school_name === 'PM SHRI KV Balaghat');
+
   } finally {
     // Restore original clean production database snapshot so zero test data persists
     fs.writeFileSync(dbPath, originalDbSnapshot, 'utf8');

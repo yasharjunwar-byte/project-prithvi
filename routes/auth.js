@@ -163,8 +163,11 @@ router.post('/register', (req, res) => {
       const resolvedClass = (class_grade || class_name || 'Class 10').trim();
       const resolvedRoll = (roll_no || roll_number || '').trim();
       const resolvedStuId = (student_id_code || student_id || '').trim();
-      const resolvedSchoolName = (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
-      const matchedSchool = db.find('schools', s => (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase());
+      const resolvedSchoolName = (school_name || 'PM SHRI KV Balaghat').trim();
+      const matchedSchool = db.find('schools', s =>
+        (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase() ||
+        (s.short_name || '').toLowerCase() === resolvedSchoolName.toLowerCase()
+      );
       newUser = {
         ...newUser,
         role: 'student',
@@ -254,8 +257,11 @@ router.post('/register', (req, res) => {
       };
     } else if (normalizedRole === 'teacher') {
       const resolvedTeacherId = (teacher_id_code || teacher_id || '').trim();
-      const resolvedSchoolName = (school_name || 'PM SHRI Kendriya Vidyalaya Balaghat').trim();
-      const matchedSchool = db.find('schools', s => (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase());
+      const resolvedSchoolName = (school_name || 'PM SHRI KV Balaghat').trim();
+      const matchedSchool = db.find('schools', s =>
+        (s.name || '').toLowerCase() === resolvedSchoolName.toLowerCase() ||
+        (s.short_name || '').toLowerCase() === resolvedSchoolName.toLowerCase()
+      );
       newUser = {
         ...newUser,
         role: 'teacher',
