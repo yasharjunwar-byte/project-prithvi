@@ -1597,24 +1597,48 @@ async function handleVerificationSubmit(e) {
 // SCHOOL POLLUTION CONTROL CHALLENGE
 // ============================================================================
 
-async function loadSchoolData() {
+async function loadSchoolData(selectedMonth = '') {
   const teachBanner = document.getElementById('teach-pending-banner');
   if (teachBanner && STATE.user) {
     const isPending = (STATE.user.role === 'teacher' || STATE.user.role === 'school') && (STATE.user.status === 'pending_approval' || STATE.user.approval_status === 'pending_approval');
     teachBanner.style.display = isPending ? 'flex' : 'none';
   }
   try {
+    const monthParam = selectedMonth ? `?month_year=${encodeURIComponent(selectedMonth)}` : '';
     // 1. Load School Overview + Monthly Standings + Rotation
     const [ovRes, standRes, rotRes] = await Promise.all([
       api('/api/school/overview'),
-      api('/api/school/monthly-standings'),
-      api('/api/school/rotation')
+      api(`/api/school/monthly-standings${monthParam}`),
+      api(`/api/school/rotation${monthParam}`)
     ]);
 
     const activeSchool = ovRes.school || {};
     const teams = ovRes.teams || [];
     STATE.schoolTeams = teams;
     STATE.schoolInfo = activeSchool;
+    STATE.schoolActiveMonth = standRes.month_year || 'December 2026';
+
+    const monthSel = document.getElementById('school-month-filter');
+    if (monthSel && Array.isArray(standRes.available_months) && standRes.available_months.length > 0) {
+      monthSel.innerHTML = standRes.available_months.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      monthSel.value = STATE.schoolActiveMonth;
+    }
+
+    const prizeBanner = document.getElementById('school-prize-banner');
+    if (prizeBanner) {
+      if (standRes.prize && standRes.prize.month_year === STATE.schoolActiveMonth) {
+        prizeBanner.style.display = 'flex';
+        prizeBanner.innerHTML = `
+          <div>
+            <strong>🏆 ${escapeHtml(standRes.month_year)} Winner: ${escapeHtml(standRes.prize.winning_team_name)}</strong>
+            <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(standRes.prize.prize_description || 'Monthly Environmental Championship')} (${standRes.prize.total_score || 0}/400 pts)</div>
+          </div>
+          <button type="button" class="btn-secondary" style="font-size:0.8rem;" onclick="viewChampionCertificate()">🎖️ View Recognition</button>
+        `;
+      } else {
+        prizeBanner.style.display = 'none';
+      }
+    }
 
     const titleEl = document.getElementById('school-dash-title');
     if (titleEl) titleEl.textContent = activeSchool.name || STATE.user?.school_name || 'School Pollution Control Challenge';
@@ -1774,14 +1798,37 @@ async function handleSchoolEvaluateSubmit(e) {
 
 async function viewChampionCertificate() {
   try {
-    const standRes = await api('/api/school/monthly-standings');
+    const activeMonth = STATE.schoolActiveMonth || '';
+    const qs = activeMonth ? `?month_year=${encodeURIComponent(activeMonth)}` : '';
+    const standRes = await api(`/api/school/monthly-standings${qs}`);
+    const prize = standRes.prize || (standRes.prizes && standRes.prizes[0]) || null;
     const winner = standRes.current_champion;
-    if (!winner) {
+    if (!winner && !prize) {
       showToast('No champion evaluated yet.', 'info');
       return;
     }
-    document.getElementById('cert-team-name').textContent = winner.team_name;
-    document.getElementById('cert-total-score').textContent = `${winner.cumulative_score} / 400 points`;
+    const teamName = (prize && prize.winning_team_name) || winner.team_name;
+    const totalScore = (prize && prize.total_score) || winner.cumulative_score || 0;
+    const monthLabel = (prize && prize.month_year) || standRes.month_year || 'November 2026';
+
+    document.getElementById('cert-team-name').textContent = teamName;
+    document.getElementById('cert-total-score').textContent = `${totalScore} / 400 points`;
+    const mEl = document.getElementById('cert-month-label');
+    if (mEl) mEl.textContent = monthLabel;
+
+    const photoWrap = document.getElementById('cert-recognition-photo-wrap');
+    const photoEl = document.getElementById('cert-recognition-photo');
+    const descEl = document.getElementById('cert-prize-desc');
+    if (photoWrap && photoEl) {
+      if (prize && prize.recognition_photo) {
+        photoEl.src = prize.recognition_photo;
+        if (descEl) descEl.textContent = prize.prize_description || '';
+        photoWrap.style.display = 'block';
+      } else {
+        photoEl.src = '';
+        photoWrap.style.display = 'none';
+      }
+    }
     document.getElementById('modal-champion-certificate').classList.add('active');
   } catch (err) {
     showToast(err.message, 'error');

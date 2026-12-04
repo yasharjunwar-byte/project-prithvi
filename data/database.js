@@ -8,6 +8,7 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('crypto');
 const uuidv4 = () => randomUUID();
 const bcrypt = require('bcryptjs');
+const { applyDec2026Seed } = require('./seed_dec2026');
 
 const DEFAULT_DATA_DIR = path.join(__dirname, '..', 'data');
 const DEFAULT_DB_FILE = path.join(DEFAULT_DATA_DIR, 'prithvi_db.json');
@@ -309,10 +310,15 @@ function runMigrations() {
     }
   }
 
+  if (applyDec2026Seed(db)) {
+    changed = true;
+  }
+
   if (changed) {
     saveDb();
     console.log('Production database migrations verified successfully.');
   }
+  return changed;
 }
 
 function initDb() {
@@ -566,8 +572,11 @@ const dbService = {
       db = typeof res.rows[0].snapshot === 'string'
         ? JSON.parse(res.rows[0].snapshot)
         : res.rows[0].snapshot;
-      runMigrations();
-      saveDb();
+      const migrated = runMigrations();
+      if (migrated) {
+        saveDb();
+        await dbService.flush();
+      }
       console.log('Database loaded successfully from PostgreSQL.');
     } else {
       initDb();

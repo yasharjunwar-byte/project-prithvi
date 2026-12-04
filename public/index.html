@@ -681,8 +681,20 @@
           <!-- Subtab 1: Standings & Evaluations -->
           <div id="teach-subtab-standings">
             <div class="prithvi-card" style="margin-bottom:20px;">
-              <h3 class="card-title">🏆 Cumulative Team Standings (Max 400 pts)</h3>
-              <p class="card-subtitle" style="margin-bottom:16px;">Tie-broken by highest Environmental Impact score, followed by Task Completion score</p>
+              <div class="card-header-flex" style="margin-bottom:16px;">
+                <div>
+                  <h3 class="card-title">🏆 Cumulative Team Standings (Max 400 pts)</h3>
+                  <p class="card-subtitle">Tie-broken by highest Environmental Impact score, followed by Task Completion score</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <label for="school-month-filter" style="font-size:0.82rem; font-weight:600; color:var(--text-muted);">Cycle:</label>
+                  <select id="school-month-filter" class="form-select" style="width:auto; min-width:170px;" onchange="loadSchoolData(this.value)">
+                    <option value="December 2026">December 2026</option>
+                    <option value="November 2026">November 2026</option>
+                  </select>
+                </div>
+              </div>
+              <div id="school-prize-banner" style="display:none; margin-bottom:14px; padding:12px 16px; border-radius:var(--radius-sm); background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;"></div>
               <div class="table-responsive">
                 <table class="data-table">
                   <thead>
@@ -2632,8 +2644,12 @@
         <div class="cert-recipient" id="cert-team-name">TEAM A – GREEN GUARDIANS</div>
         <div class="cert-body">
           In recognition of outstanding environmental leadership in the 
-          <strong>Vidyalaya Pollution Control Challenge</strong> for the month of <strong>November 2026</strong>, 
+          <strong>Vidyalaya Pollution Control Challenge</strong> for the month of <strong id="cert-month-label">November 2026</strong>, 
           achieving an aggregate score of <strong id="cert-total-score">382 / 400 points</strong>.
+        </div>
+        <div id="cert-recognition-photo-wrap" style="display:none; margin:14px auto 0; max-width:360px; text-align:center;">
+          <img id="cert-recognition-photo" src="" alt="Champion Recognition Ceremony" style="width:100%; max-height:190px; object-fit:cover; border-radius:8px; border:2px solid #d1fae5;" />
+          <div id="cert-prize-desc" style="font-size:0.78rem; color:#065f46; font-weight:600; margin-top:4px;"></div>
         </div>
         <div class="cert-signatures">
           <div class="cert-sig-block">

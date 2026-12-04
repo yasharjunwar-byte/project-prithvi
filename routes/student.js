@@ -36,8 +36,13 @@ router.get('/dashboard', (req, res) => {
   };
   const teamKey = team.team_key || 'A';
 
-  // Current week & assigned task
-  const currentWeek = 4; // Currently week 4 of November 2026
+  // Current week, active evaluation month & assigned task
+  const teamIds = new Set(teams.map(t => t.id));
+  const schoolEvals = db.filter('evaluations', e => e.school_id === user.school_id || teamIds.has(e.team_id));
+  const hasDecEvals = schoolEvals.some(e => e.month_year === 'December 2026');
+  const hasNovEvals = schoolEvals.some(e => e.month_year === 'November 2026');
+  const activeMonth = hasDecEvals ? 'December 2026' : (hasNovEvals ? 'November 2026' : 'December 2026');
+  const currentWeek = activeMonth === 'December 2026' ? 1 : 4;
   const assignedTask = db.getAssignedTask(teamKey, currentWeek);
 
   // Task instructions mapping
@@ -54,18 +59,19 @@ router.get('/dashboard', (req, res) => {
   myActivities.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
   // Team weekly evaluations & monthly standings
-  const evaluations = db.filter('evaluations', e => e.team_id === team.id && e.month_year === 'November 2026');
+  const evaluations = db.filter('evaluations', e => e.team_id === team.id && e.month_year === activeMonth);
   const currentWeekEval = evaluations.find(e => e.week_number === currentWeek);
   const teamScore = evaluations.reduce((sum, e) => sum + (e.total_score || 0), 0);
 
   // Standings
   const allTeams = teams.map(t => {
-    const tEvals = db.filter('evaluations', e => e.team_id === t.id && e.month_year === 'November 2026');
+    const tEvals = db.filter('evaluations', e => e.team_id === t.id && e.month_year === activeMonth);
     const score = tEvals.reduce((sum, e) => sum + (e.total_score || 0), 0);
     return { id: t.id, name: t.name, key: t.team_key, score };
   });
   allTeams.sort((a, b) => b.score - a.score);
   const rank = allTeams.findIndex(t => t.id === team.id) + 1;
+  const schoolPrize = (db.filter('prizes', p => !user.school_id || p.school_id === user.school_id) || [])[0] || null;
 
   // Deadline: Friday of current week
   const deadline = '2026-12-04T17:00:00Z';
@@ -115,7 +121,9 @@ router.get('/dashboard', (req, res) => {
       name: team.name,
       leader: team.leader_name,
       rank,
-      total_score: teamScore
+      month_year: activeMonth,
+      total_score: teamScore,
+      school_prize: schoolPrize
     },
     task: {
       week: currentWeek,
@@ -138,11 +146,12 @@ router.post(
     try {
       const user = db.getById('users', req.user.id);
       const {
-        week_number = 4,
+        week_number = 1,
         task_category,
         title,
         description,
-        completion_date
+        completion_date,
+        month_year = 'December 2026'
       } = req.body;
 
       const actTitle = (title || req.body.activity_title || '').trim();
@@ -188,7 +197,7 @@ router.post(
         team_name: team.name,
         week: actWeek,
         week_number: actWeek,
-        month_year: 'November 2026',
+        month_year,
         task_category: assignedTask,
         title: actTitle,
         description: actDesc,

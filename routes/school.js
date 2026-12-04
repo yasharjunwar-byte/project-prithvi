@@ -227,9 +227,28 @@ router.put('/profile', requireAuth, requireRole('teacher', 'school', 'admin'), c
   return res.json({ success: true, message: 'School profile updated successfully.', school });
 });
 
+function resolveSchoolMonthYear(schoolId, requestedMonth) {
+  if (requestedMonth && String(requestedMonth).trim()) {
+    return String(requestedMonth).trim();
+  }
+  const teams = getScopedTeams(schoolId);
+  const teamIds = new Set(teams.map(t => t.id));
+  const evals = db.filter('evaluations', e => e.school_id === schoolId || teamIds.has(e.team_id));
+  const months = [...new Set(evals.map(e => e.month_year).filter(Boolean))];
+  const prizes = db.filter('prizes', p => !schoolId || p.school_id === schoolId);
+  // If a school completed November 2026 with an awarded winner and hasn't explicitly switched to December 2026,
+  // or only has November 2026 data, surface November 2026 first; schools that started in December 2026 show December 2026.
+  if (months.includes('November 2026') && (prizes.some(p => p.month_year === 'November 2026') || !months.includes('December 2026'))) {
+    return 'November 2026';
+  }
+  if (months.includes('December 2026')) return 'December 2026';
+  return months[0] || 'December 2026';
+}
+
 // GET /api/school/rotation
 router.get('/rotation', (req, res) => {
   const schoolId = getScopedSchoolId(req);
+  const month_year = resolveSchoolMonthYear(schoolId, req.query.month_year);
   const weeks = [1, 2, 3, 4];
   const teams = getScopedTeams(schoolId);
 
@@ -245,7 +264,7 @@ router.get('/rotation', (req, res) => {
 
   return res.json({
     success: true,
-    month_year: 'November 2026',
+    month_year,
     matrix: rotationMatrix
   });
 });
@@ -272,7 +291,7 @@ router.post('/evaluate', requireAuth, requireRole('teacher', 'school', 'admin'),
     const {
       team_id,
       week_number,
-      month_year = 'November 2026',
+      month_year = 'December 2026',
       score_completion,
       score_impact,
       score_regularity,
@@ -410,9 +429,22 @@ router.delete('/evaluations/:id', requireAuth, requireRole('teacher', 'school', 
 // GET /api/school/monthly-standings
 router.get('/monthly-standings', (req, res) => {
   const schoolId = getScopedSchoolId(req);
-  const { month_year = 'November 2026' } = req.query;
   const teams = getScopedTeams(schoolId);
-  const evaluations = db.filter('evaluations', e => e.month_year === month_year);
+  const teamIds = new Set(teams.map(t => t.id));
+  const allSchoolEvals = db.filter('evaluations', e => e.school_id === schoolId || teamIds.has(e.team_id));
+  const availableMonthsSet = new Set(allSchoolEvals.map(e => e.month_year).filter(Boolean));
+  if (availableMonthsSet.size === 0) availableMonthsSet.add('December 2026');
+  const monthOrder = ['December 2026', 'November 2026', 'October 2026'];
+  const available_months = Array.from(availableMonthsSet).sort((a, b) => {
+    const ia = monthOrder.indexOf(a);
+    const ib = monthOrder.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+
+  const month_year = resolveSchoolMonthYear(schoolId, req.query.month_year);
+  const evaluations = allSchoolEvals.filter(e => e.month_year === month_year);
+  const schoolPrizes = db.filter('prizes', p => !schoolId || p.school_id === schoolId);
+  const monthPrize = schoolPrizes.find(p => p.month_year === month_year) || schoolPrizes[0] || null;
 
   const standings = teams.map(team => {
     const teamEvals = evaluations.filter(e => e.team_id === team.id);
@@ -454,6 +486,9 @@ router.get('/monthly-standings', (req, res) => {
     success: true,
     school_id: schoolId,
     month_year,
+    available_months,
+    prize: monthPrize,
+    prizes: schoolPrizes,
     standings: rankedStandings,
     current_champion: rankedStandings[0] || null,
     max_possible_score: 400

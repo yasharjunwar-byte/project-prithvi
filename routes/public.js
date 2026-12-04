@@ -107,7 +107,7 @@ router.get('/stats', (req, res) => {
     const users = db.getAll('users') || [];
     const authorities = db.getAll('authorities') || [];
     const activities = db.getAll('student_activities') || [];
-    const verifiedActivities = activities.filter(a => a.status === 'verified_by_teacher');
+    const verifiedActivities = activities.filter(a => a.status === 'Verified' || a.status === 'verified_by_teacher');
 
     const stats = {
       total_waste_kg: Math.round(totalVerifiedKg * 10) / 10,
