@@ -1791,4 +1791,55 @@ function applyDec2026Seed(db, options = {}) {
   return changed;
 }
 
-module.exports = { applyDec2026Seed };
+function applyDec2026PosterAndFounders(db, options = {}) {
+  if (!db) return false;
+  if (!options.force && db.settings && db.settings.seed_dec2026_founders_poster_wave) {
+    return false;
+  }
+  if (!Array.isArray(db.gallery)) db.gallery = [];
+  if (!db.settings) db.settings = {};
+
+  let changed = false;
+  const items = [
+    {
+      id: 'gal-kvb-poster-initiative',
+      title: 'Project Prithvi Official Awareness & Cleanliness Drive — PM SHRI KV Balaghat',
+      description: 'Students and faculty of PM SHRI Kendriya Vidyalaya Balaghat holding the Project Prithvi (प्रोजेक्ट पृथ्वी) initiative banner during campus sweeping, green pledge, and anti-dust mobilization at Bharweli.',
+      category: 'Initiatives',
+      image_url: '/assets/kvb/kvb-project-prithvi-poster-initiative.jpg',
+      published: true,
+      order: 1,
+      created_at: '2026-12-04T09:00:00.000Z'
+    },
+    {
+      id: 'gal-founders-team-mentors',
+      title: 'Founders, Project Prithvi Team & Faculty Mentors — PM SHRI KV Balaghat',
+      description: 'Founders and student team members standing alongside supervising faculty mentors outside the main porch of PM SHRI Kendriya Vidyalaya Balaghat, Bharweli.',
+      category: 'Founders',
+      image_url: '/assets/kvb/founders-team-mentors-kvb.jpg',
+      published: true,
+      order: 1,
+      created_at: '2026-12-04T09:10:00.000Z'
+    },
+    {
+      id: 'gal-founders-core-team',
+      title: 'Project Prithvi Founders & Core Student Team',
+      description: 'Co-founders and core student organizers of Project Prithvi at PM SHRI Kendriya Vidyalaya Balaghat leading platform development, school waste drives, and pollution-control coordination.',
+      category: 'Founders',
+      image_url: '/assets/kvb/founders-core-team-kvb.jpg',
+      published: true,
+      order: 2,
+      created_at: '2026-12-04T09:15:00.000Z'
+    }
+  ];
+
+  for (const item of items) {
+    if (pushUniqueById(db.gallery, item)) changed = true;
+  }
+
+  db.settings.seed_dec2026_founders_poster_wave = true;
+  changed = true;
+  return changed;
+}
+
+module.exports = { applyDec2026Seed, applyDec2026PosterAndFounders };

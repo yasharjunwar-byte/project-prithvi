@@ -8,7 +8,7 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('crypto');
 const uuidv4 = () => randomUUID();
 const bcrypt = require('bcryptjs');
-const { applyDec2026Seed } = require('./seed_dec2026');
+const { applyDec2026Seed, applyDec2026PosterAndFounders } = require('./seed_dec2026');
 
 const DEFAULT_DATA_DIR = path.join(__dirname, '..', 'data');
 const DEFAULT_DB_FILE = path.join(DEFAULT_DATA_DIR, 'prithvi_db.json');
@@ -311,6 +311,9 @@ function runMigrations() {
   }
 
   if (applyDec2026Seed(db)) {
+    changed = true;
+  }
+  if (applyDec2026PosterAndFounders(db)) {
     changed = true;
   }
 
